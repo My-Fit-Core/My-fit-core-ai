@@ -166,11 +166,13 @@ def _style_scores(sc: _Scorer, styles_cfg: dict) -> list[dict]:
 
 
 def _category_candidates(
-    sc: _Scorer, categories: dict, only: str | None, prompts: dict | None = None, skip=()
+    sc: _Scorer, categories: dict, only: str | None, prompts: dict | None = None, skip=(), allowed=None
 ) -> list[dict]:
     """소분류 후보 상위 3. 소분류마다 판정 문장(여러 개면 평균 logit)으로 점수를 낸다.
 
     skip에 있는 소분류(이너 등 사진으로 가를 수 없는 것)는 후보에 넣지 않는다.
+    allowed가 있으면(검출기 클래스로 좁힌 후보) 그 소분류를 앞에 둔다. 1위는 allowed 안에서 나오고,
+    나머지 자리는 다른 소분류로 채워 후보 3개(API 계약)를 지킨다.
     """
     prompts = prompts or {}
     triples = [
@@ -181,7 +183,8 @@ def _category_candidates(
         if sub not in skip or all(s in skip for s in subs)  # 대분류가 통째로 빠지면 skip을 무시
     ]
     probs = _softmax(np.array([sc.logits(t[2]).mean() for t in triples]))
-    top3 = np.argsort(probs)[::-1][:3]
+    first = [allowed is not None and t[1] in allowed for t in triples]
+    top3 = sorted(range(len(triples)), key=lambda i: (first[i], probs[i]), reverse=True)[:3]
     return [
         {"category": triples[i][0], "subcategory": triples[i][1], "score": float(probs[i])}
         for i in top3
@@ -221,10 +224,12 @@ def tag_item(
     bbox: tuple[float, float, float, float],
     mask: np.ndarray,
     category: str | None = None,
+    subcategories: list[str] | None = None,
 ) -> TagResult:
     """옷 한 벌을 태깅한다. bbox는 픽셀 xyxy.
 
-    category가 주어지면(사용자가 직접 고른 대분류) 그 대분류 안에서만 소분류를 고른다.
+    category가 주어지면(검출기나 사용자가 정한 대분류) 그 대분류 안에서만 소분류를 고른다.
+    subcategories가 주어지면(검출기 클래스로 좁힌 후보) 그 소분류 안에서만 고른다.
     """
     styles_cfg, categories, attr_cfg = _load_configs()
     if category is not None and category not in categories:
@@ -236,7 +241,7 @@ def tag_item(
 
     sub_cfg = attr_cfg.get("subcategory", {})
     candidates = _category_candidates(
-        sc, categories, category, sub_cfg.get("prompts"), sub_cfg.get("ai_skip", ())
+        sc, categories, category, sub_cfg.get("prompts"), sub_cfg.get("ai_skip", ()), subcategories
     )
     cat = category or candidates[0]["category"]
     sub = candidates[0]["subcategory"]

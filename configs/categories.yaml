@@ -15,6 +15,8 @@ categories:
 # 검출기(DeepFashion2 YOLO) 클래스 → 대분류와 소매 (분석 파이프라인 #101).
 # 대분류는 검출기 클래스로 정하고(261108-0315-01-category-poc.md), 소분류는 태깅이 그 대분류 안에서 고른다.
 # 소매는 클래스 이름에 short/long이 있을 때만 정하고, 나머지는 태깅 판정을 쓴다.
+# subcategories: 검출기가 긴 바지·반바지·치마를 가르므로 소분류 후보를 그 안으로 좁힌다(11/29, scripts/eval_category_rules.py:
+#   K-Fashion 확인용 하의 207벌 소분류 1위 73.4% → 87.4%, 261129-1901-01-category-rules.md)
 detector_classes:
   short_sleeved_shirt: {category: top, sleeve: short}
   long_sleeved_shirt: {category: top, sleeve: long}
@@ -22,9 +24,9 @@ detector_classes:
   long_sleeved_outwear: {category: outerwear, sleeve: long}
   vest: {category: top}
   sling: {category: top}
-  shorts: {category: bottom}
-  trousers: {category: bottom}
-  skirt: {category: bottom}
+  shorts: {category: bottom, subcategories: [shorts]}
+  trousers: {category: bottom, subcategories: [jeans, slacks]}
+  skirt: {category: bottom, subcategories: [mini_skirt, midi_skirt, long_skirt]}
   short_sleeved_dress: {category: dress, sleeve: short}
   long_sleeved_dress: {category: dress, sleeve: long}
   vest_dress: {category: dress}

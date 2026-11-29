@@ -61,6 +61,7 @@ class Region:
     mask: np.ndarray
     category: str | None  # 검출기 클래스나 사용자가 정한 대분류
     sleeve: str | None = None  # 검출기 클래스에서 알 수 있을 때만
+    subcategories: list[str] | None = None  # 검출기 클래스로 좁힌 소분류 후보(긴 바지·반바지·치마)
 
 
 class JobError(Exception):
@@ -115,7 +116,7 @@ def find_regions(image: Image.Image, req: AnalyzeRequest, detect) -> list[Region
     regions = []
     for d in detections:
         cls = DETECTOR_CLASSES.get(d.df2_class, {})
-        regions.append(Region(d.bbox, d.mask, cls.get("category"), cls.get("sleeve")))
+        regions.append(Region(d.bbox, d.mask, cls.get("category"), cls.get("sleeve"), cls.get("subcategories")))
     regions = drop_duplicates(regions)
 
     if req.category:
@@ -172,7 +173,7 @@ def is_cut_at_bottom(region: Region, height: int) -> bool:
 
 def _analyze_item(image, region: Region, target: UploadTarget, upload: Upload, tag, colors):
     upload(target.upload_url, cutout_png(image, region))
-    t = tag(image, region.bbox, region.mask, category=region.category)
+    t = tag(image, region.bbox, region.mask, category=region.category, subcategories=region.subcategories)
     return AnalyzedItem(
         client_item_key=target.client_item_key,
         cutout_path=cutout_path(target),

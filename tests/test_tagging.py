@@ -280,3 +280,22 @@ def test_ai_skip_subcategories_never_candidates(fake_texts):
     # 대분류의 소분류가 모두 skip이면 후보가 비지 않게 skip을 무시한다
     only_inner = {"top": ["inner_tshirt"]}
     assert _category_candidates(_Scorer(img, 100.0), only_inner, "top", prompts, skip=["inner_tshirt"])
+
+
+def test_detector_subcategories_belong_to_category():
+    cfg = _cfg("categories.yaml")
+    for cls, v in cfg["detector_classes"].items():
+        assert set(v.get("subcategories", [])) <= set(cfg["categories"][v["category"]]), cls
+
+
+def test_allowed_limits_candidates(fake_texts):
+    from app.pipeline.tagging import _category_candidates
+
+    cats = {"bottom": ["jeans", "slacks", "shorts"]}
+    fake_texts("short pants", [1, 0, 0])
+    img = np.array([[1.0, 0.0, 0.0]])
+    prompts = {"shorts": ["short pants"]}
+    assert _category_candidates(_Scorer(img, 100.0), cats, "bottom", prompts)[0]["subcategory"] == "shorts"
+    got = _category_candidates(_Scorer(img, 100.0), cats, "bottom", prompts, allowed=["jeans", "slacks"])
+    assert [c["subcategory"] for c in got][:2] != ["shorts"] and {c["subcategory"] for c in got[:2]} == {"jeans", "slacks"}
+    assert got[2]["subcategory"] == "shorts"  # 후보 3개는 유지
