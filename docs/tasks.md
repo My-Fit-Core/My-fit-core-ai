@@ -47,6 +47,7 @@
 - [ ] T5: Flat Lay 누끼 경계 비교(YOLO 마스크 vs SAM 2.1 tiny)와 6벌 워밍 시간 측정 (요구사항: F-202, 선행: T1) — 이슈 #41
   - 완료 기준: 경계 품질 비교표와 6벌 시간을 Report에 기록하고 `02-specs.md` §2 분할 행의 `TBD` 해소.
   - 하지 말 것: SAM 3 도입, 가중치·테스트 이미지 커밋.
+  - 11/29 진행: 배경 제거 모델(rembg 3종) K-Fashion·콜라주 비교 → `261129-1646-01-cutout-matting.md`. 후보 BiRefNet 경량판, 4060 PC 속도·T1 비교 뒤 결정
 
 ## C. API v1과 실제 `/v0/analyze` (P0)
 
