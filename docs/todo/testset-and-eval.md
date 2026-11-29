@@ -52,6 +52,7 @@
   - 한도로 멈췄을 때 이어서 할 일: ① 결과(`outputs/item_attributes/seed42/summary.json`) 확인 ② 다른 시드(다른 사진)로 한 번 더 ③ 정확도가 충분한 디테일만 `configs/attributes.yaml`의 `details.verified`에 넣기 ④ 스타일 점수 offset 다시 정하기 ⑤ Report `docs/reports/261126-*-item-attribute-eval.md` → 리뷰 → PR
 
 - 2026-11-29: 하의 소분류를 검출기 클래스로 좁힘(확인용 73.4% → 87.4%), 아우터 구제 규칙은 보류 → `261129-1901-01-category-rules.md`
+- 2026-11-29: 상의 소분류 문장을 사용자 기준(목·재질·소매 끝)으로 다듬어 봄 → 이득 불분명, 변경 없음. T1에서 재측정 → `261129-2000-01-top-sub-prompts.md`
 
 ## 열린 질문
 
