@@ -51,6 +51,8 @@
   - 스크립트 `scripts/eval_item_attributes_kfashion.py`: 대분류(검출기)·소분류 상위 3·숨은 속성(소매·핏·오프숄더·소재·패턴)·디테일(AUC, 기준값별)·스타일 점수(5종/7종, 옷 한 벌 AUC)
   - 한도로 멈췄을 때 이어서 할 일: ① 결과(`outputs/item_attributes/seed42/summary.json`) 확인 ② 다른 시드(다른 사진)로 한 번 더 ③ 정확도가 충분한 디테일만 `configs/attributes.yaml`의 `details.verified`에 넣기 ④ 스타일 점수 offset 다시 정하기 ⑤ Report `docs/reports/261126-*-item-attribute-eval.md` → 리뷰 → PR
 
+- 2026-11-29: 하의 소분류를 검출기 클래스로 좁힘(확인용 73.4% → 87.4%), 아우터 구제 규칙은 보류 → `261129-1901-01-category-rules.md`
+
 ## 열린 질문
 
 - [ ] 테스트 사진 공유 스토리지 위치 확정 (`02-specs.md` §7 TBD)

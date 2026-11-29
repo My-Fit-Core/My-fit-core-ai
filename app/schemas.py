@@ -100,7 +100,7 @@ class AnalyzedItem(BaseModel):
     category: str = Field(description="대분류 (configs/categories.yaml)")
     subcategory: str | None = Field(default=None, description="소분류 1순위")
     category_candidates: list[CategoryCandidate] = Field(
-        default=[], description="소분류 상위 3개 후보 (등록 화면에서 사용자가 고름)"
+        default=[], description="소분류 후보 3개, 1위가 subcategory (등록 화면에서 사용자가 고름). 검출기 클래스로 1위를 좁혀 score 순서가 아닐 수 있다"
     )
     colors: list[ColorInfo] = []
     pattern: str | None = Field(default=None, description="configs/attributes.yaml patterns")

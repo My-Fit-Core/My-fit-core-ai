@@ -44,7 +44,7 @@ def _det(x1, cls="short_sleeved_shirt", conf=0.9, y2=90):
     return SimpleNamespace(bbox=(x1, 10.0, x1 + 50.0, float(y2)), conf=conf, df2_class=cls, mask=mask)
 
 
-def _tag(image, bbox, mask, category=None):
+def _tag(image, bbox, mask, category=None, subcategories=None):
     return TagResult(
         category=category or "top",
         subcategory="tshirt",
@@ -266,3 +266,15 @@ def test_detector_classes_map_to_known_categories(cls):
 
     cats = yaml.safe_load((ROOT / "configs/categories.yaml").read_text(encoding="utf-8"))["categories"]
     assert DETECTOR_CLASSES[cls]["category"] in cats
+
+
+def test_detector_class_narrows_subcategories():
+    seen = []
+
+    def tag(image, bbox, mask, category=None, subcategories=None):
+        seen.append((category, subcategories))
+        return _tag(image, bbox, mask, category)
+
+    fake = Fake([_det(0, "trousers", 0.95), _det(100, "short_sleeved_shirt", 0.6)])
+    run_analysis(_req(2), fake.fetch, fake.upload, detect=fake.detect, tag=tag, colors=_colors)
+    assert ("bottom", ["jeans", "slacks"]) in seen and ("top", None) in seen
