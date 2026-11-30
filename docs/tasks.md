@@ -82,8 +82,8 @@
   - 메모: T16 `swap()` 함수의 엔드포인트 `POST /v0/recommend/swap` 연결도 여기서 함께 한다.
 - [x] T16: `POST /v0/recommend/swap` 슬롯 대체 후보 랭킹 (요구사항: F-304, 선행: T15) — 함수만(엔드포인트는 T15에서), PR #68, `261123-1953-01-recommend-swap.md`
   - 완료 기준: `outfit_item_ids`와 `slot`(대분류) 입력, `candidates[]` 랭킹, 후보 없을 때 빈 목록과 사유.
-- [ ] T17: 추천 시나리오 테스트 — 오전 7시 배치 가정, 에러 없이 3종 응답 (요구사항: 승인 조건 2, 선행: T15, T16)
-  - 완료 기준: 정상/옷 적음/날씨 극단 시나리오 통과, 백엔드 담당과 공유할 샘플 요청·응답 JSON.
+- [x] T17: 추천 시나리오 테스트 — 오전 7시 배치 가정, 에러 없이 3종 응답 (요구사항: 승인 조건 2, 선행: T15, T16) — PR #149, `261130-2217-01-recommend-scenarios-t17.md`
+  - 완료 기준: 정상/옷 적음/날씨 극단 시나리오 통과(`tests/test_recommend_scenarios.py` 4개), 샘플 JSON(`docs/samples/recommend_scenarios.json`).
 
 ## E. 결과 전달·배포
 
