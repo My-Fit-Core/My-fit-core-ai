@@ -21,11 +21,11 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-# google-generativeai
 try:
-    import google.generativeai as genai
+    from google import genai
+    from google.genai import types as genai_types
 except ImportError:
-    sys.exit("google-generativeai 없음: pip install google-generativeai")
+    sys.exit("google-genai 없음: pip install google-genai")
 
 # YOLO 검출기 (가중치가 있을 때만)
 try:
@@ -62,12 +62,11 @@ _MASK_PROMPT = textwrap.dedent("""\
 
 # ───────────────────────────── 헬퍼 ──────────────────────────────
 
-def _setup_gemini() -> genai.GenerativeModel:
+def _setup_gemini() -> genai.Client:
     key = os.getenv("GEMINI_API_KEY")
     if not key:
         sys.exit("GEMINI_API_KEY 환경변수를 설정하세요.")
-    genai.configure(api_key=key)
-    return genai.GenerativeModel("gemini-2.0-flash")
+    return genai.Client(api_key=key)
 
 
 def _parse_json(text: str) -> object:
@@ -92,7 +91,8 @@ def _draw_boxes(img: Image.Image, boxes_norm: list[dict], color: str) -> Image.I
         b = item.get("box_norm", [])
         if len(b) != 4:
             continue
-        x1, y1, x2, y2 = int(b[0]*W), int(b[1]*H), int(b[2]*W), int(b[3]*H)
+        x1, x2 = min(int(b[0]*W), int(b[2]*W)), max(int(b[0]*W), int(b[2]*W))
+        y1, y2 = min(int(b[1]*H), int(b[3]*H)), max(int(b[1]*H), int(b[3]*H))
         draw.rectangle([x1, y1, x2, y2], outline=color, width=3)
         label = item.get("label", "") + " " + item.get("note", "")
         draw.text((x1+4, y1+4), label[:30], fill=color)
@@ -138,7 +138,7 @@ def _side_by_side(*images: Image.Image, labels: list[str] | None = None) -> Imag
 
 def process_image(
     path: Path,
-    model: genai.GenerativeModel,
+    model: genai.Client,
     out_dir: Path,
     results: list,
 ) -> None:
@@ -157,12 +157,27 @@ def process_image(
         except Exception as e:
             print(f"  YOLO 오류: {e}")
 
+    def _call(image: Image.Image, prompt: str) -> str:
+        import io
+        buf = io.BytesIO()
+        image.save(buf, format="JPEG")
+        part = genai_types.Part.from_bytes(data=buf.getvalue(), mime_type="image/jpeg")
+        for attempt in range(4):
+            try:
+                resp = model.models.generate_content(
+                    model="gemini-3.5-flash-lite", contents=[part, prompt]
+                )
+                return resp.text
+            except Exception as e:
+                if attempt == 3 or "503" not in str(e):
+                    raise
+                time.sleep(5 * (attempt + 1))
+
     # ── 2. Gemini 의류 검출 ───────────────────────────────────────
-    time.sleep(1)  # API rate limit
+    time.sleep(4)  # API rate limit (free tier: 15 req/min)
     gemini_boxes = []
     try:
-        resp = model.generate_content([img, _DETECT_PROMPT])
-        gemini_boxes = _parse_json(resp.text) or []
+        gemini_boxes = _parse_json(_call(img, _DETECT_PROMPT)) or []
         print(f"  Gemini 검출: {len(gemini_boxes)}벌 — {[b.get('label') for b in gemini_boxes]}")
     except Exception as e:
         print(f"  Gemini 검출 오류: {e}")
@@ -173,8 +188,7 @@ def process_image(
         time.sleep(1)
         overlay = _make_mask_overlay(img, det.mask)
         try:
-            resp = model.generate_content([overlay, _MASK_PROMPT])
-            check = _parse_json(resp.text) or {"raw": resp.text}
+            check = _parse_json(_call(overlay, _MASK_PROMPT)) or {"raw": "parse error"}
             check["yolo_class"] = det.df2_class
             check["conf"] = round(det.conf, 2)
             mask_checks.append(check)
