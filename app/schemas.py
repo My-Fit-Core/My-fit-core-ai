@@ -192,3 +192,17 @@ class SwapRequest(RecommendRequest):
 
 class SwapResult(BaseModel):
     candidates: list[str] = Field(description="교체 후보 item_id 목록 (점수 높은 순)")
+
+
+# ── LLM 스타일리스트 코멘트 (F-303, P1) ─────────────────────────────────────
+
+
+class CommentRequest(BaseModel):
+    weather: WeatherInput
+    main_style_id: int = Field(description="메인 추구미 style_id")
+    outfit_item_ids: list[str] = Field(description="추천된 코디 아이템 ID 목록")
+    outfit_categories: list[str] = Field(description="아이템 ID 순서와 대응하는 대분류 목록")
+
+
+class CommentResult(BaseModel):
+    comment: str = Field(description="한국어 스타일리스트 코멘트. API 키 없거나 오류 시 빈 문자열")
