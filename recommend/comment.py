@@ -1,7 +1,7 @@
 """F-303 LLM 스타일리스트 코멘트.
 
 추천 코디 + 날씨 + 추구미 → 한국어 2~3문장 브리핑.
-모델: Gemini 2.0 Flash Lite (가장 저렴 + 빠름, 한국어 품질 충분).
+모델: Gemini 2.5 Flash Lite (가장 저렴 + 빠름, 한국어 품질 충분).
 의존성: httpx (requirements.txt에 이미 있음).
 환경변수: LLM_API_KEY (Gemini API 키).
 
@@ -15,7 +15,7 @@ import os
 import httpx
 
 _API_KEY = os.getenv("LLM_API_KEY", "")
-_MODEL = "gemini-2.0-flash-lite"
+_MODEL = "gemini-2.5-flash-lite"
 _URL = f"https://generativelanguage.googleapis.com/v1beta/models/{_MODEL}:generateContent"
 _TIMEOUT = 10.0
 
