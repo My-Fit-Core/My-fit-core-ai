@@ -29,7 +29,7 @@
 | 분할·누끼 | YOLO 자체 마스크 + 구멍 메우기 | 기본으로 결정. SAM 2.1 tiny 추가 여부는 Flat Lay 사진에서 경계 품질 비교 후 결정 `TBD` |
 | 태깅·임베딩 | FashionCLIP (zero-shot) | 입력은 마스크 밖을 흰색으로 지우고 박스로 자른 사진(`261108-0315-01-category-poc.md`). 색상은 마스크 픽셀 k-means |
 | 추천 | 규칙 기반 점수 함수 (`recommend/`) | GPU 불필요. AI 서버에서 실행, 동기 응답(10/12 회의 안건 2, 4) |
-| LLM 코멘트 (P1) | Gemini 2.0 Flash Lite (`recommend/comment.py`) | 가장 저렴 + 빠름, 한국어 품질 확인 필요. 환경변수 `LLM_API_KEY`. 샘플 품질 평가: `scripts/test_comment_samples.py` |
+| LLM 코멘트 (P1) | Gemini Flash Lite (`gemini-flash-lite-latest`, `recommend/comment.py`) | 샘플 10개 품질 평가 완료(261202). 환경변수 `LLM_API_KEY` |
 | 벡터 저장 | Supabase pgvector (백엔드 DB) | 분석 결과에 옷별 임베딩과 `embedding_model`을 담고, 백엔드가 등록한 옷과 연결해 저장한다(11/25 백엔드 답변). FashionCLIP ViT-B/32, 512차원, L2 정규화, 코사인 유사도(= 내적). 백엔드 확인 대기 |
 
 - 패키지 버전: `requirements.txt`는 현재 버전으로 고정한다(10/12 회의 안건 10).
