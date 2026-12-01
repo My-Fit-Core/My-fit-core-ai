@@ -1,0 +1,36 @@
+from recommend.similarity import MatchedItem, match_outfit
+
+_E = lambda v: [v] * 8  # noqa: E731  # 테스트용 균일 벡터
+
+
+def test_same_category_matches_best():
+    post = [("p_top", "top", _E(1.0))]
+    wardrobe = [("w1", "top", _E(0.9)), ("w2", "top", _E(0.5)), ("w3", "bottom", _E(0.99))]
+    res = match_outfit(post, wardrobe)
+    # 같은 카테고리(top)에서 선택, bottom은 무시
+    assert res.matches[0].wardrobe_item_id == "w1"
+    assert 0 < res.rate <= 100
+
+
+def test_no_category_match_returns_none():
+    post = [("p", "shoes", _E(1.0))]
+    wardrobe = [("w", "top", _E(1.0))]
+    res = match_outfit(post, wardrobe)
+    assert res.matches[0].wardrobe_item_id is None
+    assert res.matches[0].similarity == 0.0
+    assert res.rate == 0.0
+
+
+def test_empty_post_items():
+    res = match_outfit([], [("w", "top", _E(1.0))])
+    assert res.matches == []
+    assert res.rate == 0.0
+
+
+def test_multiple_slots_rate_averaged():
+    post = [("p1", "top", _E(1.0)), ("p2", "bottom", _E(1.0))]
+    wardrobe = [("w1", "top", _E(1.0)), ("w2", "bottom", _E(1.0))]
+    res = match_outfit(post, wardrobe)
+    assert len(res.matches) == 2
+    assert all(m.wardrobe_item_id is not None for m in res.matches)
+    assert res.rate == 100.0

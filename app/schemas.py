@@ -192,3 +192,22 @@ class SwapRequest(RecommendRequest):
 
 class SwapResult(BaseModel):
     candidates: list[str] = Field(description="교체 후보 item_id 목록 (점수 높은 순)")
+
+
+# ── 따라입기 유사도 (F-402) ───────────────────────────────────────────────────
+
+
+class FollowOutfitRequest(BaseModel):
+    post_items: list[WardrobeItemInput] = Field(description="포스트 착장 아이템 (embedding 필수)")
+    wardrobe: list[WardrobeItemInput] = Field(description="내 옷장 아이템 (embedding 필수)")
+
+
+class FollowItemMatch(BaseModel):
+    post_item_id: str
+    wardrobe_item_id: str | None = Field(default=None, description="None = 같은 카테고리 옷 없음 (FED-005)")
+    similarity: float = Field(ge=0, le=1)
+
+
+class FollowOutfitResult(BaseModel):
+    matches: list[FollowItemMatch]
+    rate: float = Field(ge=0, le=100, description="전체 매칭률 %, 0 = FED-005 empty state 트리거")
