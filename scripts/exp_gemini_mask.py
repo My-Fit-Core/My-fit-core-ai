@@ -157,17 +157,18 @@ def process_image(
         except Exception as e:
             print(f"  YOLO 오류: {e}")
 
-    def _call(image: Image.Image, prompt: str) -> str:
+    def _call(image: Image.Image, prompt: str) -> tuple[str, float]:
         import io
         buf = io.BytesIO()
         image.save(buf, format="JPEG")
         part = genai_types.Part.from_bytes(data=buf.getvalue(), mime_type="image/jpeg")
         for attempt in range(4):
             try:
+                t0 = time.perf_counter()
                 resp = model.models.generate_content(
                     model="gemini-3.5-flash-lite", contents=[part, prompt]
                 )
-                return resp.text
+                return resp.text, time.perf_counter() - t0
             except Exception as e:
                 if attempt == 3 or "503" not in str(e):
                     raise
@@ -176,9 +177,11 @@ def process_image(
     # ── 2. Gemini 의류 검출 ───────────────────────────────────────
     time.sleep(4)  # API rate limit (free tier: 15 req/min)
     gemini_boxes = []
+    detect_ms = 0.0
     try:
-        gemini_boxes = _parse_json(_call(img, _DETECT_PROMPT)) or []
-        print(f"  Gemini 검출: {len(gemini_boxes)}벌 — {[b.get('label') for b in gemini_boxes]}")
+        raw, detect_ms = _call(img, _DETECT_PROMPT)
+        gemini_boxes = _parse_json(raw) or []
+        print(f"  Gemini 검출: {len(gemini_boxes)}벌 — {[b.get('label') for b in gemini_boxes]} ({detect_ms*1000:.0f}ms)")
     except Exception as e:
         print(f"  Gemini 검출 오류: {e}")
 
@@ -188,13 +191,15 @@ def process_image(
         time.sleep(1)
         overlay = _make_mask_overlay(img, det.mask)
         try:
-            check = _parse_json(_call(overlay, _MASK_PROMPT)) or {"raw": "parse error"}
+            raw, mask_ms = _call(overlay, _MASK_PROMPT)
+            check = _parse_json(raw) or {"raw": "parse error"}
             check["yolo_class"] = det.df2_class
             check["conf"] = round(det.conf, 2)
+            check["latency_ms"] = round(mask_ms * 1000)
             mask_checks.append(check)
             clean = check.get("clean", "?")
             issue = check.get("issue", "")
-            print(f"  마스크[{i}] {det.df2_class} conf={det.conf:.2f} → clean={clean} {issue or ''}")
+            print(f"  마스크[{i}] {det.df2_class} conf={det.conf:.2f} → clean={clean} ({mask_ms*1000:.0f}ms) {issue or ''}")
         except Exception as e:
             print(f"  마스크[{i}] Gemini 오류: {e}")
 
@@ -215,6 +220,7 @@ def process_image(
         "image": path.name,
         "yolo_count": len(yolo_boxes),
         "gemini_count": len(gemini_boxes),
+        "detect_latency_ms": round(detect_ms * 1000),
         "yolo_boxes": yolo_boxes,
         "gemini_boxes": gemini_boxes,
         "mask_checks": mask_checks,
@@ -262,6 +268,9 @@ def main() -> None:
     yolo_avg = sum(r["yolo_count"] for r in results) / len(results)
     gemini_avg = sum(r["gemini_count"] for r in results) / len(results)
     print(f"평균 검출: YOLO {yolo_avg:.1f}벌 vs Gemini {gemini_avg:.1f}벌")
+    latencies = [r["detect_latency_ms"] for r in results if r["detect_latency_ms"] > 0]
+    if latencies:
+        print(f"Gemini 검출 레이턴시: 평균 {sum(latencies)/len(latencies):.0f}ms / 최소 {min(latencies)}ms / 최대 {max(latencies)}ms")
     print(f"summary → {summary_path}")
 
 
