@@ -18,6 +18,7 @@ recommend reasons 값(내부 코드, API 코드와의 매핑은 T15). swap 사�
 """
 
 import itertools
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -107,12 +108,31 @@ def _is_rainy(w: Weather, cfg: dict) -> bool:
     return w.precip_prob is not None and w.precip_prob >= cfg["rain"]["prob_ge"]
 
 
+def style_weights(main: str, subs: Sequence[str], cfg: dict) -> dict[str, float]:
+    """메인·보조 추구미 키 → 가중치(합 1). 보조가 없으면 메인 1.0.
+
+    보조는 style_mix.subs를 똑같이 나눈다. 메인과 같은 키·중복 키는 한 번만 센다.
+    """
+    subs = list(dict.fromkeys(s for s in subs if s != main))
+    if not subs:
+        return {main: 1.0}
+    mix = cfg.get("style_mix", {"main": 1.0, "subs": 0.0})
+    return {main: mix["main"], **{s: mix["subs"] / len(subs) for s in subs}}
+
+
 class _Scorer:
     """한 요청(날씨·추구미)에 대해 코디 점수를 매긴다. recommend와 swap이 같이 쓴다."""
 
-    def __init__(self, weather: Weather, aesthetic_key: str, cfg: dict) -> None:
+    def __init__(
+        self,
+        weather: Weather,
+        aesthetic_key: str,
+        cfg: dict,
+        sub_aesthetic_keys: Sequence[str] = (),
+    ) -> None:
         self.cfg = cfg
         self.key = aesthetic_key
+        self.style_weights = style_weights(aesthetic_key, sub_aesthetic_keys, cfg)
         self.temp = _effective_temp(weather, cfg)
         self.target = (
             None if self.temp is None else _target_warmth(self.temp, weather, cfg)
@@ -125,9 +145,17 @@ class _Scorer:
         self.inner_subs = set(cfg.get("layered", {}).get("inner_subcategories", []))
 
     def aes(self, i: Item) -> float | None:
+        """메인·보조 추구미 점수의 가중합. 점수가 없는 추구미는 0으로 센다."""
         if i.aesthetic_scores is None:
             return None
-        return i.aesthetic_scores.get(self.key, 0.0)
+        return sum(w * i.aesthetic_scores.get(k, 0.0) for k, w in self.style_weights.items())
+
+    def layered_on(self) -> bool:
+        """레이어드(이너 슬롯)를 켤 추구미인지. include_sub_styles면 보조 추구미도 본다."""
+        layered = self.cfg.get("layered", {})
+        keys = set(layered.get("aesthetic_keys", []))
+        styles = self.style_weights if layered.get("include_sub_styles") else [self.key]
+        return any(k in keys for k in styles)
 
     def rain_penalty(self, i: Item) -> float:
         rain = self.cfg["rain"]
@@ -239,7 +267,9 @@ def recommend(
     aesthetic_key: str,
     n: int = 3,
     config: dict | None = None,
+    sub_aesthetic_keys: Sequence[str] = (),
 ) -> Recommendation:
+    """sub_aesthetic_keys: 보조 추구미 키. 추구미 점수는 메인·보조의 가중합(style_mix)이다."""
     cfg = config or CONFIG
     reasons: list[str] = []
     missing = _missing(weather)
@@ -247,7 +277,7 @@ def recommend(
     for i in _known_items(wardrobe, cfg, reasons):
         by_slot.setdefault(i.category, []).append(i)
 
-    sc = _Scorer(weather, aesthetic_key, cfg)
+    sc = _Scorer(weather, aesthetic_key, cfg, sub_aesthetic_keys)
     target = sc.target
     if target is None:
         reasons.append("weather_unavailable")
@@ -265,7 +295,7 @@ def recommend(
     inner_options: list[Item | None] = [None]
     if (
         inner_subs
-        and aesthetic_key in layered_cfg.get("aesthetic_keys", [])
+        and sc.layered_on()
         and (sc.temp is None or sc.temp <= layered_cfg.get("max_temp_c", 23))
     ):
         inners = [i for i in by_slot.get("top", []) if i.subcategory in inner_subs]
@@ -355,6 +385,7 @@ def swap(
     outfit_item_ids: list[str],
     slot: str,
     config: dict | None = None,
+    sub_aesthetic_keys: Sequence[str] = (),
 ) -> SwapResult:
     """코디의 한 슬롯(대분류)을 바꿀 후보를 recommend와 같은 점수로 매긴다 (F-304).
 
@@ -368,7 +399,7 @@ def swap(
     """
     cfg = config or CONFIG
     reasons: list[str] = []
-    sc = _Scorer(weather, aesthetic_key, cfg)
+    sc = _Scorer(weather, aesthetic_key, cfg, sub_aesthetic_keys)
     result = SwapResult([], reasons, _missing(weather), sc.target)
     if sc.target is None:
         reasons.append("weather_unavailable")

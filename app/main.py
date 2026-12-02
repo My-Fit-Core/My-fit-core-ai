@@ -137,6 +137,22 @@ def _style_key(style_id: int) -> str:
     return _STYLE_KEYS.get(style_id, str(style_id))
 
 
+def _sub_style_keys(sub_style_ids: list[int]) -> list[str]:
+    """보조 추구미 키. 모르는 style_id는 뺀다(점수 0으로 섞여 메인 점수를 깎지 않게)."""
+    return [_STYLE_KEYS[s] for s in sub_style_ids if s in _STYLE_KEYS]
+
+
+# scoring.Weather 필드 → API WeatherInput 필드 (missing_weather를 API 이름으로 돌려준다)
+_WEATHER_API_NAMES = {
+    "temp_c": "temperature",
+    "feels_like_c": "feels_like",
+    "precip_type": "precipitation_type",
+    "humidity": "humidity",
+    "wind_ms": "wind_speed",
+    "precip_prob": "precipitation_prob",
+}
+
+
 def _to_scoring_items(wardrobe: list) -> list[Item]:
     return [
         Item(
@@ -173,15 +189,34 @@ def _to_scoring_weather(w) -> ScoringWeather:
 def recommend(req: RecommendRequest) -> RecommendResult:
     items = _to_scoring_items(req.wardrobe)
     weather = _to_scoring_weather(req.weather)
-    result = _scoring_recommend(items, weather, _style_key(req.main_style_id))
+    result = _scoring_recommend(
+        items,
+        weather,
+        _style_key(req.main_style_id),
+        sub_aesthetic_keys=_sub_style_keys(req.sub_style_ids),
+    )
     if not result.outfits:
         raise HTTPException(
             status_code=422,
             detail="옷장에 추천 가능한 조합이 없습니다. 상의+하의 또는 원피스를 등록해 주세요.",
         )
     return RecommendResult(
-        sets=[OutfitSetOutput(item_ids=list(o.items.values()), score=o.score) for o in result.outfits],
+        sets=[
+            OutfitSetOutput(
+                item_ids=list(o.items.values()),
+                score=o.score,
+                slots=o.items,
+                aesthetic_score=o.aesthetic_score,
+                weather_score=o.weather_score,
+                warmth=o.warmth,
+            )
+            for o in result.outfits
+        ],
         reasons=result.reasons,
+        target_warmth=list(result.target_warmth) if result.target_warmth else None,
+        missing_weather=[
+            _WEATHER_API_NAMES[k] for k in result.missing_weather if k in _WEATHER_API_NAMES
+        ],
     )
 
 
@@ -194,7 +229,12 @@ def recommend_swap(req: SwapRequest) -> SwapResult:
     items = _to_scoring_items(req.wardrobe)
     weather = _to_scoring_weather(req.weather)
     result = _scoring_swap(
-        items, weather, _style_key(req.main_style_id), req.outfit_item_ids, req.slot
+        items,
+        weather,
+        _style_key(req.main_style_id),
+        req.outfit_item_ids,
+        req.slot,
+        sub_aesthetic_keys=_sub_style_keys(req.sub_style_ids),
     )
     if not result.candidates:
         raise HTTPException(
