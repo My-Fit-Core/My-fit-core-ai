@@ -23,6 +23,9 @@ WEIGHTS_PATH = Path(
 # ponytail: PoC(K-Fashion) 값. Flat Lay로 튜닝하게 되면(T5, T13) configs/로 옮긴다
 CONF = 0.25
 
+ACC_MODEL = "valentinafevu/yolos-fashionpedia"
+_ACC_LABELS = {"shoe", "bag, wallet", "hat", "scarf"}
+
 
 @dataclass
 class Detection:
@@ -83,3 +86,31 @@ def detect(image: Image.Image, max_items: int = 6) -> list[Detection]:
         result.names,
         max_items,
     )
+
+
+@functools.cache
+def load_accessory_detector():
+    import torch
+    from transformers import pipeline as hf_pipeline
+    # ponytail: MPS에서 MPSNDArray 오류 발생 — CUDA 있으면 GPU 0, 아니면 CPU
+    device = 0 if torch.cuda.is_available() else -1
+    return hf_pipeline("object-detection", model=ACC_MODEL, device=device)
+
+
+def detect_accessories(image: Image.Image, max_items: int = 6) -> list[Detection]:
+    """신발·가방·모자 검출 (YOLOS-fashionpedia). 마스크 없어서 bbox 직사각형 마스크를 쓴다."""
+    results = [r for r in load_accessory_detector()(image, threshold=CONF) if r["label"] in _ACC_LABELS]
+    results.sort(key=lambda r: r["score"], reverse=True)
+    out = []
+    for r in results[:max_items]:
+        b = r["box"]
+        x1, y1, x2, y2 = float(b["xmin"]), float(b["ymin"]), float(b["xmax"]), float(b["ymax"])
+        mask = np.zeros((image.height, image.width), dtype=bool)
+        mask[max(0, int(y1)):min(image.height, int(y2)), max(0, int(x1)):min(image.width, int(x2))] = True
+        out.append(Detection(bbox=(x1, y1, x2, y2), conf=float(r["score"]), df2_class=r["label"], mask=mask))
+    return out
+
+
+def detect_all(image: Image.Image, max_items: int = 6) -> list[Detection]:
+    """DeepFashion2(의류) + fashionpedia(신발·가방·모자) 검출 합산."""
+    return detect(image, max_items) + detect_accessories(image, max_items)
