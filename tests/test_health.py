@@ -73,3 +73,22 @@ def test_recommend_v1_example_request():
     swap = client.post("/v1/recommend/swap", json={**req, "outfit_item_ids": ["i1", "i2"], "slot": "bottom"})
     # 하의가 하나뿐이라 교체 후보가 없다
     assert swap.status_code == 422
+
+
+def test_recommend_daily_v1_example(monkeypatch):
+    """예시(docs/api-v1-examples.json)의 하루 추천 요청이 통과하고 응답이 스키마와 맞는다."""
+    import json
+    from pathlib import Path
+
+    from app.schemas import DailyRecommendResult
+
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    examples = json.loads(
+        (Path(__file__).resolve().parents[1] / "docs/api-v1-examples.json").read_text(encoding="utf-8")
+    )
+    DailyRecommendResult(**examples["recommend_daily_result"])
+    req = {**examples["recommend_daily_request"], "wardrobe": examples["recommend_request"]["wardrobe"]}
+    res = client.post("/v1/recommend/daily", json=req)
+    assert res.status_code == 200, res.text
+    assert res.json()["review"] == "skipped"
