@@ -185,6 +185,28 @@ class RecommendResult(BaseModel):
     )
 
 
+class DailyRecommendRequest(BaseModel):
+    """하루 추천(새벽 미리 계산용, 12/02). 추구미 여러 개를 한 번에 받아 추구미별로 세트를 돌려준다."""
+
+    weather: WeatherInput
+    style_ids: list[int] = Field(min_length=1, max_length=3, description="추천할 추구미 style_id (사용자가 고른 것)")
+    wardrobe: list[WardrobeItemInput]
+
+
+class StyleSets(BaseModel):
+    style_id: int
+    sets: list[OutfitSetOutput]
+    reasons: list[str] = []
+
+
+class DailyRecommendResult(BaseModel):
+    results: list[StyleSets]
+    review: Literal["applied", "skipped", "failed", "unreadable"] = Field(
+        description="2차 LLM 검수 결과. applied가 아니면 1차(규칙) 결과 그대로다"
+    )
+    llm_tokens: int | None = Field(default=None, description="LLM 검수에 쓴 토큰 수(입력+출력)")
+
+
 class SwapRequest(RecommendRequest):
     outfit_item_ids: list[str] = Field(description="현재 코디 아이템 ID 목록")
     slot: str = Field(description="교체할 슬롯의 대분류 category")

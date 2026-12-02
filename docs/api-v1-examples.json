@@ -73,5 +73,15 @@
   "recommend_result": {
     "sets": [{"item_ids": ["i1", "i2", "i3", "i4"], "score": 0.71}],
     "reasons": ["fewer_than_requested"]
+  },
+  "recommend_daily_request": {
+    "weather": {"temperature": 8.5, "feels_like": 6.0, "precipitation_type": "none", "humidity": 45, "wind_speed": 3.2, "precipitation_prob": 10},
+    "style_ids": [3],
+    "wardrobe": "recommend_request.wardrobe와 같은 형식(아래 테스트는 그 목록을 넣어 보낸다)"
+  },
+  "recommend_daily_result": {
+    "results": [{"style_id": 3, "sets": [{"item_ids": ["i1", "i2", "i3", "i4"], "score": 0.71}], "reasons": ["fewer_than_requested"]}],
+    "review": "applied",
+    "llm_tokens": 582
   }
 }

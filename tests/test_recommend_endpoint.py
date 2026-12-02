@@ -96,3 +96,43 @@ def test_recommend_response_time():
     elapsed = time.monotonic() - start
     assert res.status_code == 200
     assert elapsed < 1.0, f"응답 {elapsed:.3f}s"
+
+
+# ── 하루 추천 (/v1/recommend/daily, 12/02): 1차 규칙 → 2차 LLM 검수 ──
+def _daily(wardrobe, style_ids=(1, 2), weather=None):
+    return {"weather": weather or _WEATHER, "style_ids": list(style_ids), "wardrobe": wardrobe}
+
+
+_DAILY_WARDROBE = [_TOP, _TOP2, _BOTTOM, _OUTER,
+                   {"item_id": "b2", "category": "bottom", "subcategory": "slacks",
+                    "style_scores": [{"style_id": 1, "score": 0.6}]}]
+
+
+def test_daily_without_key_uses_rule_result(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    body = client.post("/v1/recommend/daily", json=_daily(_DAILY_WARDROBE)).json()
+    assert body["review"] == "skipped" and body["llm_tokens"] is None
+    assert [r["style_id"] for r in body["results"]] == [1, 2]
+    assert all(1 <= len(r["sets"]) <= 3 for r in body["results"])
+
+
+def test_daily_applies_llm_pick(monkeypatch):
+    import recommend.review as rv
+
+    def fake(prompt):
+        # 첫 추구미의 2번째 후보를 1위로, 첫 후보는 뺀다
+        return '{"drop": [1], "pick": {"minimal": [2]}}', {"totalTokenCount": 600}
+
+    monkeypatch.setattr(rv, "gemini_call", fake)
+    base = client.post("/v1/recommend/daily", json=_daily(_DAILY_WARDROBE, (1,))).json()
+    assert base["review"] == "applied" and base["llm_tokens"] == 600
+    monkeypatch.setattr(rv, "gemini_call", lambda p: (_ for _ in ()).throw(RuntimeError("429")))
+    rule = client.post("/v1/recommend/daily", json=_daily(_DAILY_WARDROBE, (1,))).json()
+    assert rule["review"] == "failed"
+    assert base["results"][0]["sets"][0] == rule["results"][0]["sets"][1]
+    assert rule["results"][0]["sets"][0] not in base["results"][0]["sets"]
+
+
+def test_daily_no_base_returns_422():
+    assert client.post("/v1/recommend/daily", json=_daily([_OUTER])).status_code == 422
