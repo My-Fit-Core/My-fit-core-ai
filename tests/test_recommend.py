@@ -526,3 +526,21 @@ def test_off_shoulder_and_cold_keeps_warm_coat_over_jacket():
     rec = recommend(wardrobe, SNOW, "feminine")
     assert [o.items["outerwear"] for o in rec.outfits] == ["o_coat"]
     assert "off_shoulder_outer_for_warmth" in rec.reasons and "cold_rules_relaxed" not in rec.reasons
+
+
+def test_cold_rules_follow_temperature_chart():
+    """기온별 옷차림표 기준: 15°C 반팔·반바지 빼기, 7°C 가디건 빼고 재킷 허용, 21°C 반팔 허용."""
+    def rec_at(t, *items):
+        return recommend(list(items), Weather(temp_c=t, precip_type="none"), "minimal")
+
+    tee = Item("t_short", "top", "tshirt", {"minimal": 0.9}, sleeve="short")
+    knit = Item("t_knit", "top", "knit", {"minimal": 0.1})
+    shorts = Item("b_shorts", "bottom", "shorts", {"minimal": 0.9})
+    slacks = Item("b_slacks", "bottom", "slacks", {"minimal": 0.1})
+    card = Item("o_card", "outerwear", "cardigan", {"minimal": 0.9})
+    jacket = Item("o_jacket", "outerwear", "jacket", {"minimal": 0.1})
+    at15 = rec_at(15, tee, knit, shorts, slacks, card, jacket).outfits
+    assert all(o.items["top"] == "t_knit" and o.items["bottom"] == "b_slacks" for o in at15)
+    at7 = rec_at(7, knit, slacks, card, jacket).outfits
+    assert [o.items["outerwear"] for o in at7] == ["o_jacket"]
+    assert rec_at(21, tee, knit, slacks).outfits[0].items["top"] == "t_short"

@@ -160,17 +160,20 @@ class _Scorer:
         rule = self.cfg.get("cold_rules")
         if not rule or self.temp is None:
             return False
-        if self.temp < rule["long_sleeve_below_c"] and any(
-            i.sleeve == "short" or i.subcategory in rule["sleeveless_subcategories"]
-            for i in chosen
-            if i.category in ("top", "dress") and i.subcategory not in self.inner_subs
-        ):
-            return True
-        return self.temp < rule["heavy_outer_below_c"] and any(
-            i.subcategory not in rule["heavy_outer"]
-            for i in chosen
-            if i.category == self.cfg["outer_slot"]
-        )
+        t = self.temp
+        for i in chosen:
+            if i.category in ("top", "dress") and i.subcategory not in self.inner_subs:
+                if t < rule["sleeveless_below_c"] and i.subcategory in rule["sleeveless_subcategories"]:
+                    return True
+                if t < rule["short_sleeve_below_c"] and i.sleeve == "short":
+                    return True
+            if t < rule["shorts_below_c"] and i.subcategory == "shorts":
+                return True
+            if i.category == self.cfg["outer_slot"] and any(
+                t < o["below_c"] and i.subcategory not in o["allowed"] for o in rule["outer"]
+            ):
+                return True
+        return False
 
     def outfit(self, chosen: list[Item]) -> Outfit:
         cfg = self.cfg
