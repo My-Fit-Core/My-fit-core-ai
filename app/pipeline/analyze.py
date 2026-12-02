@@ -117,6 +117,14 @@ def find_regions(image: Image.Image, req: AnalyzeRequest, detect) -> list[Region
     for d in detections:
         cls = DETECTOR_CLASSES.get(d.df2_class, {})
         regions.append(Region(d.bbox, d.mask, cls.get("category"), cls.get("sleeve"), cls.get("subcategories")))
+
+    # 악세서리·가방·신발: DeepFashion2에 없으므로 yolos-fashionpedia + rembg로 검출
+    if req.category in {"accessory", "bag", "shoes"}:
+        from app.pipeline.detection import FASHIONPEDIA_TO_CATEGORY, detect_accessory
+        for d in detect_accessory(image):
+            cat = FASHIONPEDIA_TO_CATEGORY.get(d.df2_class, "accessory")
+            regions.append(Region(d.bbox, d.mask, cat))
+
     regions = drop_duplicates(regions)
 
     if req.category:

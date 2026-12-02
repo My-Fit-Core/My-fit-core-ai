@@ -83,3 +83,69 @@ def detect(image: Image.Image, max_items: int = 6) -> list[Detection]:
         result.names,
         max_items,
     )
+
+
+# ── 악세서리 검출 (yolos-fashionpedia + rembg) ────────────────────
+_FASHIONPEDIA_MODEL = "valentinafeve/yolos-fashionpedia"
+_ACCESSORY_CONF = 0.5
+
+# 서비스 category로 매핑. 여기 없는 fashionpedia 레이블은 "accessory"로 간다.
+FASHIONPEDIA_TO_CATEGORY: dict[str, str] = {
+    "shoe": "shoes",
+    "bag, wallet": "bag",
+}
+_FASHIONPEDIA_LABELS = {
+    "glasses", "hat", "headband, head covering, hair accessory",
+    "tie", "glove", "watch", "belt",
+    "leg warmer", "tights, stockings", "sock",
+    "bag, wallet", "scarf", "umbrella", "shoe",
+}
+
+
+@functools.cache
+def load_accessory_detector():
+    """프로세스당 1회 로드."""
+    from transformers import AutoImageProcessor, AutoModelForObjectDetection
+    proc = AutoImageProcessor.from_pretrained(_FASHIONPEDIA_MODEL)
+    model = AutoModelForObjectDetection.from_pretrained(_FASHIONPEDIA_MODEL)
+    model.eval()
+    return proc, model
+
+
+def _bbox_to_full_mask(image: Image.Image, bbox: tuple[float, float, float, float]) -> np.ndarray:
+    """bbox 크롭 → rembg alpha → 전체 이미지 크기 bool 마스크."""
+    from rembg import remove as rembg_remove
+    x1, y1 = max(0, round(bbox[0])), max(0, round(bbox[1]))
+    x2, y2 = min(image.width, round(bbox[2])), min(image.height, round(bbox[3]))
+    alpha = np.array(rembg_remove(image.crop((x1, y1, x2, y2))).split()[3])
+    full = np.zeros((image.height, image.width), dtype=bool)
+    h, w = alpha.shape
+    full[y1:y1 + h, x1:x1 + w] = alpha > 128
+    return full
+
+
+def detect_accessory(image: Image.Image) -> list[Detection]:
+    """yolos-fashionpedia로 악세서리(모자·가방·신발 등) 검출 후 rembg로 마스크를 뽑는다."""
+    import torch
+    proc, model = load_accessory_detector()
+    inputs = proc(images=image, return_tensors="pt")
+    with torch.no_grad():
+        outputs = model(**inputs)
+    results = proc.post_process_object_detection(
+        outputs, threshold=_ACCESSORY_CONF,
+        target_sizes=torch.tensor([image.size[::-1]])
+    )[0]
+
+    detections = []
+    for score, label_id, box in zip(results["scores"], results["labels"], results["boxes"]):
+        label = model.config.id2label[label_id.item()]
+        if label not in _FASHIONPEDIA_LABELS:
+            continue
+        bbox = tuple(float(v) for v in box.tolist())
+        detections.append(Detection(
+            bbox=bbox,
+            conf=float(score.item()),
+            df2_class=label,
+            mask=_bbox_to_full_mask(image, bbox),
+        ))
+    return detections
