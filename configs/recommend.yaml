@@ -68,14 +68,15 @@ off_shoulder:
 #   - 가디건·블레이저: 한 칸 아래(9~11)까지 허용. 재킷: 표 그대로(4°C 이하 칸은 패딩·두꺼운 코트). 아우터는 보온의 중심이라 엄격하게
 #   - 미니스커트는 추운 칸에도 스타킹이 나와 막지 않는다
 # - sleeveless_below_c / short_sleeve_below_c: 상의·원피스(이너 제외). 소매를 모르면 두고 본다
-# - shorts_below_c: 반바지
+# - shorts_limit: 반바지는 빼지 않는다(겨울에도 스타킹과 입는다, 사용자 12/02). 대신 below_c 미만이면 추천 세트 중
+#   반바지가 들어간 세트를 max_sets개까지만(3세트가 다 반바지가 되지 않게). 반바지 없는 후보가 없으면 제한하지 않는다
 # - outer: 기온 미만이면 아우터는 allowed 소분류만(아래 줄이 더 엄격)
 # 이 규칙을 지키는 조합이 하나도 없으면(옷장에 긴팔·두꺼운 아우터가 없음) 그래도 추천하고 reasons에 cold_rules_relaxed를 남긴다
 cold_rules:
   sleeveless_below_c: 18      # 표: 민소매는 28°C 이상 칸에만 → 두 칸 아래(20~22)까지, -2°C
   sleeveless_subcategories: [sleeveless, sleeveless_inner]
   short_sleeve_below_c: 15    # 표: 반팔은 23~27°C 칸까지 → 두 칸 아래(17~19)까지, -2°C
-  shorts_below_c: 15          # 표: 반바지는 23~27°C 칸까지 → 두 칸 아래(17~19)까지, -2°C
+  shorts_limit: {below_c: 15, subcategories: [shorts], max_sets: 2}  # 기온은 반팔과 같게
   outer:
     - {below_c: 7, allowed: [jacket, coat, padding]}  # 표: 가디건은 12~16°C 칸까지 → 한 칸 아래(9~11)까지, -2°C
     - {below_c: 3, allowed: [coat, padding]}          # 표: 재킷(가죽 옷)은 5~8°C 칸까지, 4°C 이하는 패딩·두꺼운 코트, -2°C
