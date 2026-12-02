@@ -14,7 +14,7 @@ import os
 
 import httpx
 
-_API_KEY = os.getenv("LLM_API_KEY", "")
+_API_KEY = os.getenv("GEMINI_API_KEY") or os.getenv("LLM_API_KEY", "")
 _MODEL = "gemini-flash-lite-latest"
 _URL = f"https://generativelanguage.googleapis.com/v1beta/models/{_MODEL}:generateContent"
 _TIMEOUT = 10.0
