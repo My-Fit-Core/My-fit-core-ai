@@ -30,6 +30,9 @@ from app.schemas import (
     API_VERSION,
     AnalyzeAccepted,
     AnalyzeRequest,
+    FollowItemMatch,
+    FollowOutfitRequest,
+    FollowOutfitResult,
     OutfitSetOutput,
     RecommendRequest,
     RecommendResult,
@@ -44,6 +47,7 @@ from recommend.scoring import Item
 from recommend.scoring import Weather as ScoringWeather
 from recommend.scoring import recommend as _scoring_recommend
 from recommend.scoring import swap as _scoring_swap
+from recommend.similarity import match_outfit
 
 MODEL_VERSION = "mock-0"
 
@@ -249,3 +253,26 @@ def recommend_swap(req: SwapRequest) -> SwapResult:
             detail=f"교체 가능한 '{req.slot}' 아이템이 옷장에 없습니다.",
         )
     return SwapResult(candidates=[c.item_id for c in result.candidates])
+
+
+@app.post(
+    f"/{API_VERSION}/follow",
+    response_model=FollowOutfitResult,
+    dependencies=[Depends(require_secret)],
+)
+def follow_outfit(req: FollowOutfitRequest) -> FollowOutfitResult:
+    def _items(wardrobe):
+        return [(w.item_id, w.category, w.embedding) for w in wardrobe if w.embedding]
+
+    result = match_outfit(_items(req.post_items), _items(req.wardrobe))
+    return FollowOutfitResult(
+        matches=[
+            FollowItemMatch(
+                post_item_id=m.post_item_id,
+                wardrobe_item_id=m.wardrobe_item_id,
+                similarity=round(m.similarity, 4),
+            )
+            for m in result.matches
+        ],
+        rate=result.rate,
+    )
