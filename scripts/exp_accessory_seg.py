@@ -245,7 +245,16 @@ def process_image(
         except Exception as e:
             print(f"  gemini 오류: {e}")
 
-    # ── 시각화 저장 ────────────────────────────────────────────────
+    # ── 실제 누끼 PNG 저장 (텍스트 없는 개별 RGBA) ────────────────
+    masks_dir = out_dir / "masks"
+    masks_dir.mkdir(exist_ok=True)
+    for tag, item_masks in [("yolos", yolos_masks), ("gemini", gemini_masks)]:
+        for idx, (label, mask_img) in enumerate(item_masks):
+            safe_label = label.replace(", ", "_").replace(" ", "_")
+            fname = f"{path.stem}_{tag}_{safe_label}_{idx}.png"
+            mask_img.save(masks_dir / fname)
+
+    # ── 실험 비교 시각화 저장 (bbox + 그리드+텍스트) ──────────────
     yolos_vis = _draw_boxes(img, yolos_boxes, "cyan")
     gemini_vis = _draw_boxes(img, gemini_boxes, "yellow")
     comparison = _side_by_side(
@@ -258,17 +267,19 @@ def process_image(
             f"Gemini ({len(gemini_boxes)}개, {gemini_ms:.0f}ms)",
         ],
     )
-    comparison.save(out_dir / (path.stem + "_bbox.png"))
+    viz_dir = out_dir / "viz"
+    viz_dir.mkdir(exist_ok=True)
+    comparison.save(viz_dir / (path.stem + "_bbox.png"))
 
     if yolos_masks:
         grid = _mask_grid(yolos_masks)
         if grid:
-            grid.save(out_dir / (path.stem + "_yolos_masks.png"))
+            grid.save(viz_dir / (path.stem + "_yolos_grid.png"))
 
     if gemini_masks:
         grid = _mask_grid(gemini_masks)
         if grid:
-            grid.save(out_dir / (path.stem + "_gemini_masks.png"))
+            grid.save(viz_dir / (path.stem + "_gemini_grid.png"))
 
     results.append({
         "image": path.name,
