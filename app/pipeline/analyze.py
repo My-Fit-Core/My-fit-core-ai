@@ -15,6 +15,7 @@ import numpy as np
 import yaml
 from PIL import Image
 
+from app.pipeline import overlap
 from app.pipeline.image_input import ImageValidationError, validate_image
 from app.schemas import (
     MAX_ITEMS,
@@ -25,6 +26,7 @@ from app.schemas import (
     ColorInfo,
     ErrorCode,
     ErrorDetail,
+    GarmentOverlap,
     StyleScore,
     UploadTarget,
 )
@@ -67,9 +69,10 @@ class Region:
 class JobError(Exception):
     """사진 전체가 실패한 경우. 결과는 failed가 된다."""
 
-    def __init__(self, code: ErrorCode, message: str):
+    def __init__(self, code: ErrorCode, message: str, overlaps: list[GarmentOverlap] | None = None):
         super().__init__(message)
         self.code = code
+        self.overlaps = overlaps or []
 
 
 def cutout_png(image: Image.Image, region: Region) -> bytes:
@@ -122,10 +125,39 @@ def find_regions(image: Image.Image, req: AnalyzeRequest, detect) -> list[Region
     if req.category:
         same = [r for r in regions if r.category == req.category]
         return [same[0] if same else full]
+    worn = any(r.category in TRUNCATION_CHECKED and is_worn_under(r, regions, image.height) for r in regions)
     regions = [r for r in regions if not (is_cut_at_bottom(r, image.height) and is_worn_under(r, regions, image.height))]
     if not regions:
         raise JobError(ErrorCode.NO_GARMENT_DETECTED, "옷을 찾지 못했습니다")
+    # 입은 사진은 상의가 하의를 덮는 것이 자연스러워서 겹침을 검사하지 않는다(결정: 사용자 12/02)
+    if not worn:
+        overlaps = find_overlaps(regions, image.size)
+        if overlaps:
+            raise JobError(ErrorCode.GARMENTS_OVERLAP, OVERLAP_MESSAGE, overlaps)
     return regions[: len(req.items)]
+
+
+OVERLAP_MESSAGE = "옷이 서로 겹쳐 있습니다. 옷을 떨어뜨려 놓고 사진을 다시 찍어 주세요."
+
+
+def find_overlaps(regions: list[Region], size: tuple[int, int]) -> list[GarmentOverlap]:
+    """가려진 비율이 기준 이상인 옷이 있으면 겹침에 관련된 옷 목록을 돌려준다. 없으면 빈 목록.
+
+    목록에는 기준을 넘은 옷과 그 옷을 가린 옷을 넣는다. index는 regions의 순서(신뢰도 높은 순)다.
+    """
+    result = overlap.occlusion([r.mask for r in regions])
+    over = {i for i, (ratio, _) in enumerate(result) if ratio >= overlap.REJECT_RATIO}
+    involved = over | {j for i in over for j in result[i][1]}
+    return [
+        GarmentOverlap(
+            index=i,
+            bbox=normalize_bbox(regions[i].bbox, size),
+            category=regions[i].category,
+            occluded_ratio=round(result[i][0], 3),
+            overlapped_by=result[i][1],
+        )
+        for i in sorted(involved)
+    ]
 
 
 def drop_duplicates(regions: list[Region]) -> list[Region]:
@@ -205,12 +237,13 @@ def run_analysis(
     """분석 한 건. 예외를 밖으로 던지지 않고 항상 결과(succeeded/partial_failed/failed)를 돌려준다."""
     model_version = f"{TAGGER_VERSION}+{DETECTOR_VERSION}"
 
-    def failed(code: ErrorCode, message: str) -> AnalyzeResult:
+    def failed(code: ErrorCode, message: str, overlaps: list[GarmentOverlap] | None = None) -> AnalyzeResult:
         return AnalyzeResult(
             job_id=req.job_id,
             result_status="failed",
             model_version=model_version,
             errors=[ErrorDetail(code=code, message=message)],
+            overlaps=overlaps or [],
         )
 
     try:
@@ -236,7 +269,7 @@ def run_analysis(
         except (ImportError, OSError, RuntimeError) as e:
             raise JobError(ErrorCode.MODEL_UNAVAILABLE, f"검출 모델 오류: {e}") from e
     except JobError as e:
-        return failed(e.code, str(e))
+        return failed(e.code, str(e), e.overlaps)
     except Exception as e:
         log.exception("analysis failed: job_id=%s", req.job_id)
         return failed(ErrorCode.INTERNAL_ERROR, str(e))
