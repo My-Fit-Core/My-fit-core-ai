@@ -263,13 +263,13 @@ def test_swap_score_matches_recommend():
 
 # --- 레이어드 (이너 슬롯) ---
 
-def test_vintage_layered_adds_inner_slot():
+def test_y2k_vintage_adds_inner_slot():
     wardrobe = [
-        _item("t_hood", "top", "hoodie", vintage_layered=0.7),
-        _item("t_inner", "top", "inner_tshirt", vintage_layered=0.5),
+        _item("t_hood", "top", "hoodie", y2k_vintage=0.7),
+        _item("t_inner", "top", "inner_tshirt", y2k_vintage=0.5),
         _item("b_jeans", "bottom", "jeans"),
     ]
-    rec = recommend(wardrobe, Weather(temp_c=10), "vintage_layered")
+    rec = recommend(wardrobe, Weather(temp_c=10), "y2k_vintage")
     assert rec.outfits
     assert any("inner_top" in o.items for o in rec.outfits)
     assert all(o.items.get("inner_top") != o.items.get("top") for o in rec.outfits if "inner_top" in o.items)
@@ -277,11 +277,11 @@ def test_vintage_layered_adds_inner_slot():
 
 def test_no_inner_in_summer():
     wardrobe = [
-        _item("t_hood", "top", "hoodie", vintage_layered=0.7),
-        _item("t_inner", "top", "inner_tshirt", vintage_layered=0.5),
+        _item("t_hood", "top", "hoodie", y2k_vintage=0.7),
+        _item("t_inner", "top", "inner_tshirt", y2k_vintage=0.5),
         _item("b_jeans", "bottom", "jeans"),
     ]
-    rec = recommend(wardrobe, Weather(temp_c=30), "vintage_layered")
+    rec = recommend(wardrobe, Weather(temp_c=30), "y2k_vintage")
     assert all("inner_top" not in o.items for o in rec.outfits)
 
 
