@@ -14,7 +14,7 @@
 ```
 
 - AI 서버는 GPU가 필요한 추론과 추천 계산을 담당한다. 인증(JWT), 날씨 수집·캐시, DB 저장은 백엔드 책임.
-- 서빙 플랫폼: `TBD` (후보: Modal, RunPod Serverless, 직접 GPU 서버). FastAPI + Docker 이미지 하나로 어디든 옮길 수 있게 유지한다.
+- 서빙 플랫폼: **Modal (MVP 기준)** — Python-native FastAPI 지원, 무료 크레딧 $30/월, 콜드 스타트 ~15–25s. 트래픽 증가 시 RunPod Serverless로 Docker 이미지 그대로 이전 가능. 비교 근거: `docs/reports/261202-0002-01-platform-comparison.md`. FastAPI + Docker 이미지 하나로 어디든 옮길 수 있게 유지한다.
 - 결과 전달 방식: 분석은 비동기로 처리하고 결과를 백엔드에 **콜백**으로 보낸다 `[확인]`(10/12 회의 안건 4). 추천은 동기 응답(안건 2, 4).
 - 콜백: 분석 요청마다 `callback_url`을 받는다. AI 서버 → 백엔드 콜백은 HMAC 서명을 붙이고, 키는 환경변수 `AI_CALLBACK_HMAC_SECRET`이다(11/25 백엔드 답변). 서명 대상·헤더 이름·시간 허용 범위는 `TBD`(제안: `X-AI-Timestamp` + `X-AI-Signature: sha256=<hex>`, 서명 대상 `timestamp + "." + 본문`, 5분). 제안대로 `app/callback.py`에 구현해 두었고, 백엔드 답에 맞춰 고친다. 콜백 실패 시 1·2초 간격으로 2번 더 보내고 로그만 남긴다.
 - 백엔드 → AI 서버 인증: 공유 비밀키 헤더(11/25 백엔드 동의). 헤더 이름은 `TBD`(제안: `X-AI-Server-Secret`, `app/main.py`에 구현). 환경변수 `AI_SERVER_SECRET`이 비어 있으면 확인하지 않는다(개발용).
