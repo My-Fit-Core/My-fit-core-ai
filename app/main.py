@@ -30,6 +30,8 @@ from app.schemas import (
     API_VERSION,
     AnalyzeAccepted,
     AnalyzeRequest,
+    CommentRequest,
+    CommentResult,
     FollowItemMatch,
     FollowOutfitRequest,
     FollowOutfitResult,
@@ -42,6 +44,7 @@ from app.schemas import (
     DailyRecommendResult,
     StyleSets,
 )
+from recommend.comment import generate_comment
 from recommend.review import review as _llm_review
 from recommend.scoring import Item
 from recommend.scoring import Weather as ScoringWeather
@@ -253,6 +256,21 @@ def recommend_swap(req: SwapRequest) -> SwapResult:
             detail=f"교체 가능한 '{req.slot}' 아이템이 옷장에 없습니다.",
         )
     return SwapResult(candidates=[c.item_id for c in result.candidates])
+
+
+@app.post(
+    f"/{API_VERSION}/recommend/comment",
+    response_model=CommentResult,
+    dependencies=[Depends(require_secret)],
+)
+async def recommend_comment(req: CommentRequest) -> CommentResult:
+    comment = await generate_comment(
+        outfit_categories=req.outfit_categories,
+        style_key=_style_key(req.main_style_id),
+        temp_c=req.weather.temperature,
+        precip_type=req.weather.precipitation_type,
+    )
+    return CommentResult(comment=comment)
 
 
 @app.post(
