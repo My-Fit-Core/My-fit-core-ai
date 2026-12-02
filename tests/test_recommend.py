@@ -437,3 +437,92 @@ def test_swap_dress_outfit_can_add_pants_only():
     res = swap(WARDROBE, MILD, "feminine", ["d_mini"], "bottom")
     assert {c.item_id for c in res.candidates} <= {"b_jeans", "b_slacks"}
     assert res.candidates
+
+
+# ── 추운 날 규칙 (cold_rules, 12/02) ──
+SNOW = Weather(temp_c=-10, precip_type="snow")
+
+
+def test_cold_drops_short_sleeve_but_keeps_long_sleeve_tee():
+    wardrobe = _w(
+        Item("t_short", "top", "tshirt", {"minimal": 0.9}, sleeve="short"),
+        Item("t_long", "top", "tshirt", {"minimal": 0.3}, sleeve="long"),
+        Item("b_slacks", "bottom", "slacks", {"minimal": 0.5}),
+        Item("o_coat", "outerwear", "coat", {"minimal": 0.5}),
+    )
+    rec = recommend(wardrobe, SNOW, "minimal")
+    assert [o.items["top"] for o in rec.outfits] == ["t_long"]
+    assert "cold_rules_relaxed" not in rec.reasons
+
+
+def test_cold_needs_heavy_outer_and_does_not_fill_with_cardigan():
+    wardrobe = _w(
+        Item("t_knit", "top", "knit", {"minimal": 0.5}),
+        Item("t_hood", "top", "hoodie", {"minimal": 0.5}),
+        Item("b_jeans", "bottom", "jeans", {"minimal": 0.5}),
+        Item("b_slacks", "bottom", "slacks", {"minimal": 0.5}),
+        Item("o_coat", "outerwear", "coat", {"minimal": 0.3}),
+        Item("o_card", "outerwear", "cardigan", {"minimal": 0.9}),
+    )
+    rec = recommend(wardrobe, SNOW, "minimal")
+    assert rec.outfits and all(o.items["outerwear"] == "o_coat" for o in rec.outfits)
+    assert "fewer_than_requested" in rec.reasons or "diversity_relaxed" in rec.reasons
+
+
+def test_cold_rules_relaxed_when_wardrobe_has_nothing_warm():
+    wardrobe = _w(
+        Item("t_short", "top", "tshirt", {"minimal": 0.5}, sleeve="short"),
+        Item("b_jeans", "bottom", "jeans", {"minimal": 0.5}),
+        Item("o_card", "outerwear", "cardigan", {"minimal": 0.5}),
+    )
+    rec = recommend(wardrobe, SNOW, "minimal")
+    assert rec.outfits and "cold_rules_relaxed" in rec.reasons
+
+
+def test_cold_rules_off_when_mild_or_unknown_temp():
+    wardrobe = _w(
+        Item("t_short", "top", "tshirt", {"minimal": 0.9}, sleeve="short"),
+        Item("b_jeans", "bottom", "jeans", {"minimal": 0.5}),
+    )
+    for w in (MILD, Weather()):
+        rec = recommend(wardrobe, w, "minimal")
+        assert rec.outfits[0].items["top"] == "t_short"
+
+
+def test_swap_skips_short_sleeve_in_snow():
+    wardrobe = _w(
+        Item("t_knit", "top", "knit", {"minimal": 0.5}),
+        Item("t_short", "top", "tshirt", {"minimal": 0.9}, sleeve="short"),
+        Item("t_long", "top", "shirt", {"minimal": 0.2}, sleeve="long"),
+        Item("b_slacks", "bottom", "slacks", {"minimal": 0.5}),
+        Item("o_coat", "outerwear", "coat", {"minimal": 0.5}),
+    )
+    res = swap(wardrobe, SNOW, "minimal", ["t_knit", "b_slacks", "o_coat"], "top")
+    assert [c.item_id for c in res.candidates] == ["t_long"]
+
+
+def test_sets_sorted_by_score_even_after_diversity_relaxed():
+    wardrobe = _w(
+        Item("t_knit", "top", "knit", {"minimal": 0.9}),
+        Item("t_hood", "top", "hoodie", {"minimal": 0.1}),
+        Item("b_slacks", "bottom", "slacks", {"minimal": 0.9}),
+        Item("d_long", "dress", "long_dress", {"minimal": 0.5}, sleeve="long"),
+        Item("o_coat", "outerwear", "coat", {"minimal": 0.5}),
+        Item("o_pad", "outerwear", "padding", {"minimal": 0.9}),
+    )
+    rec = recommend(wardrobe, SNOW, "minimal")
+    scores = [o.score for o in rec.outfits]
+    assert scores == sorted(scores, reverse=True)
+
+
+def test_off_shoulder_and_cold_keeps_warm_coat_over_jacket():
+    """오프숄더 상의뿐이고 -10°C면, 오프숄더에 괜찮은 재킷보다 따뜻한 코트를 남긴다(보온 우선)."""
+    wardrobe = _w(
+        Item("t_off", "top", "knit", {"feminine": 0.9}, off_shoulder=True),
+        Item("b_skirt", "bottom", "long_skirt", {"feminine": 0.8}),
+        Item("o_coat", "outerwear", "coat", {"feminine": 0.5}, fit="regular"),
+        Item("o_jacket", "outerwear", "jacket", {"feminine": 0.9}),
+    )
+    rec = recommend(wardrobe, SNOW, "feminine")
+    assert [o.items["outerwear"] for o in rec.outfits] == ["o_coat"]
+    assert "off_shoulder_outer_for_warmth" in rec.reasons and "cold_rules_relaxed" not in rec.reasons

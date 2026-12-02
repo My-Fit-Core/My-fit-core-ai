@@ -60,6 +60,17 @@ off_shoulder:
   always_ok: [jacket]                    # 열어 입어 어깨선 무관 — fit 무관하게 허용(#130)
   ok_if_outer_fit: [oversized]          # 나머지 아우터는 핏이 이 값일 때만 괜찮음(모르면 걸림)
 
+# 추운 날 확실한 오답을 뺀다(12/02 사용자: "눈 오는 날 반팔 미쳤니", "-10도에 가디건만은 에반데").
+# 따뜻함 합계만 보면 반팔 + 코트, 니트 + 가디건도 통과해서 규칙으로 막는다. 기준 기온은 초안 [숫자] [결정: 사용자]
+# - long_sleeve_below_c 미만: 상의·원피스(이너 제외)가 반팔(sleeve=short)이거나 민소매면 뺀다. 소매를 모르면 두고 본다
+# - heavy_outer_below_c 미만: 아우터가 heavy_outer 소분류여야 한다
+# 이 규칙을 지키는 조합이 하나도 없으면(옷장에 긴팔·두꺼운 아우터가 없음) 그래도 추천하고 reasons에 cold_rules_relaxed를 남긴다
+cold_rules:
+  long_sleeve_below_c: 12
+  sleeveless_subcategories: [sleeveless, sleeveless_inner]
+  heavy_outer_below_c: 5
+  heavy_outer: [coat, padding]
+
 # 최종 점수 = aesthetic × 추구미 점수 + weather × 날씨 점수
 weights: {aesthetic: 0.5, weather: 0.5}
 # 세트끼리 겹쳐도 되는 핵심 옷(뼈대·아우터) 수. 3종을 못 채우면 1씩 완화한다
