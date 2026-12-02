@@ -225,7 +225,15 @@
             "sho_002",
             "bag_001"
           ],
-          "score": 0.8500000000000001
+          "score": 0.76,
+          "slots": {
+            "dress": "drs_001",
+            "shoes": "sho_002",
+            "bag": "bag_001"
+          },
+          "aesthetic_score": 0.5199999999999999,
+          "weather_score": 1.0,
+          "warmth": 2.0
         },
         {
           "item_ids": [
@@ -234,20 +242,46 @@
             "sho_002",
             "bag_001"
           ],
-          "score": 0.8374999999999999
+          "score": 0.7474999999999999,
+          "slots": {
+            "top": "top_002",
+            "bottom": "bot_003",
+            "shoes": "sho_002",
+            "bag": "bag_001"
+          },
+          "aesthetic_score": 0.49499999999999994,
+          "weather_score": 1.0,
+          "warmth": 2.0
         },
         {
           "item_ids": [
             "top_001",
-            "bot_001",
+            "bot_002",
             "out_002",
             "sho_002",
             "bag_001"
           ],
-          "score": 0.6799999999999999
+          "score": 0.6619999999999999,
+          "slots": {
+            "top": "top_001",
+            "bottom": "bot_002",
+            "outerwear": "out_002",
+            "shoes": "sho_002",
+            "bag": "bag_001"
+          },
+          "aesthetic_score": 0.32399999999999995,
+          "weather_score": 1.0,
+          "warmth": 3.0
         }
       ],
-      "reasons": []
+      "reasons": [],
+      "target_warmth": [
+        2.0,
+        3.0
+      ],
+      "missing_weather": [
+        "feels_like"
+      ]
     }
   },
   "2_옷_적음": {
@@ -299,11 +333,28 @@
             "top_001",
             "bot_001"
           ],
-          "score": 0.8
+          "score": 0.8,
+          "slots": {
+            "top": "top_001",
+            "bottom": "bot_001"
+          },
+          "aesthetic_score": 0.6,
+          "weather_score": 1.0,
+          "warmth": 2.0
         }
       ],
       "reasons": [
         "fewer_than_requested"
+      ],
+      "target_warmth": [
+        2.0,
+        3.0
+      ],
+      "missing_weather": [
+        "humidity",
+        "wind_speed",
+        "precipitation_prob",
+        "feels_like"
       ]
     }
   },
@@ -533,7 +584,17 @@
             "sho_001",
             "bag_001"
           ],
-          "score": 0.6799999999999999
+          "score": 0.6799999999999999,
+          "slots": {
+            "top": "top_001",
+            "bottom": "bot_002",
+            "outerwear": "out_001",
+            "shoes": "sho_001",
+            "bag": "bag_001"
+          },
+          "aesthetic_score": 0.36,
+          "weather_score": 1.0,
+          "warmth": 6.0
         },
         {
           "item_ids": [
@@ -543,7 +604,17 @@
             "sho_001",
             "bag_001"
           ],
-          "score": 0.59
+          "score": 0.59,
+          "slots": {
+            "top": "top_004",
+            "bottom": "bot_001",
+            "outerwear": "out_002",
+            "shoes": "sho_001",
+            "bag": "bag_001"
+          },
+          "aesthetic_score": 0.18,
+          "weather_score": 1.0,
+          "warmth": 5.0
         },
         {
           "item_ids": [
@@ -552,11 +623,27 @@
             "sho_001",
             "bag_001"
           ],
-          "score": 0.6125
+          "score": 0.6125,
+          "slots": {
+            "dress": "drs_001",
+            "outerwear": "out_001",
+            "shoes": "sho_001",
+            "bag": "bag_001"
+          },
+          "aesthetic_score": 0.22499999999999998,
+          "weather_score": 1.0,
+          "warmth": 6.0
         }
       ],
       "reasons": [
         "diversity_relaxed"
+      ],
+      "target_warmth": [
+        5.0,
+        6.0
+      ],
+      "missing_weather": [
+        "humidity"
       ]
     }
   },
