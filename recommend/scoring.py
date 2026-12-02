@@ -155,6 +155,26 @@ class _Scorer:
             if i.category == self.cfg["outer_slot"]
         )
 
+    def too_cold(self, chosen: list[Item]) -> bool:
+        """추운 날 반팔·민소매 상의(원피스), 얇은 아우터가 들어가면 True (cold_rules). 기온을 모르면 False."""
+        rule = self.cfg.get("cold_rules")
+        if not rule or self.temp is None:
+            return False
+        t = self.temp
+        for i in chosen:
+            if i.category in ("top", "dress") and i.subcategory not in self.inner_subs:
+                if t < rule["sleeveless_below_c"] and i.subcategory in rule["sleeveless_subcategories"]:
+                    return True
+                if t < rule["short_sleeve_below_c"] and i.sleeve == "short":
+                    return True
+            if t < rule["shorts_below_c"] and i.subcategory == "shorts":
+                return True
+            if i.category == self.cfg["outer_slot"] and any(
+                t < o["below_c"] and i.subcategory not in o["allowed"] for o in rule["outer"]
+            ):
+                return True
+        return False
+
     def outfit(self, chosen: list[Item]) -> Outfit:
         cfg = self.cfg
         core = [i for i in chosen if i.category in self.core_slots]
@@ -179,6 +199,25 @@ class _Scorer:
             weather_score=w_score,
             warmth=total_warmth,
         )
+
+
+def _rule_filter(sc: "_Scorer", options: list, outfit_of, reasons: list[str]) -> list:
+    """확실한 오답 규칙으로 후보를 거른다. outfit_of(후보) → 그 후보로 만든 코디의 옷 목록.
+
+    둘 다 지키는 후보 → 없으면 따뜻한 후보(보온 우선, 오프숄더 규칙 완화) → 없으면 오프숄더만 지키는 후보
+    (옷장에 긴팔·두꺼운 아우터가 없음) → 없으면 전부. 완화한 규칙은 reasons에 남긴다.
+    """
+    clash = {id(o): sc.off_shoulder_clash(outfit_of(o)) for o in options}
+    cold = {id(o): sc.too_cold(outfit_of(o)) for o in options}
+    good = [o for o in options if not clash[id(o)] and not cold[id(o)]]
+    if good or not options:
+        return good
+    warm = [o for o in options if not cold[id(o)]]
+    if warm:
+        reasons.append("off_shoulder_outer_for_warmth")
+        return warm
+    reasons.append("cold_rules_relaxed")
+    return [o for o in options if not clash[id(o)]] or options
 
 
 def _known_items(wardrobe: list[Item], cfg: dict, reasons: list[str]) -> list[Item]:
@@ -260,11 +299,7 @@ def recommend(
         for outer in outer_options
         for inner in inner_options
     ]
-    # 오프숄더 + 어울리지 않는 아우터는 뺀다. 그것밖에 없으면(추워서 아우터가 꼭 필요) 보온을 우선해 남긴다
-    fitting = [c for c in combos if not sc.off_shoulder_clash(c)]
-    if combos and not fitting:
-        reasons.append("off_shoulder_outer_for_warmth")
-    candidates = [sc.outfit(c) for c in (fitting or combos)]
+    candidates = [sc.outfit(c) for c in _rule_filter(sc, combos, lambda c: c, reasons)]
 
     if not candidates:
         reasons.append("insufficient_base")
@@ -294,6 +329,8 @@ def recommend(
 
     if len(picked) < n:
         reasons.append("fewer_than_requested")
+    # 겹침을 완화한 두 번째 바퀴에서 고른 코디가 뒤에 붙어 점수 순서가 섞이지 않게 다시 정렬한다
+    picked.sort(key=lambda o: -o.score)
     return Recommendation(picked, reasons, missing, target)
 
 
@@ -326,6 +363,7 @@ def swap(
       unknown_outfit_item    outfit_item_ids 중 옷장에 없는(또는 설정에 없는) 옷
       slot_not_in_outfit     코디의 뼈대와 다른 뼈대 슬롯(예: 상의+하의 코디에 dress)
       no_candidates          그 슬롯에 바꿀 다른 옷이 없음
+      cold_rules_relaxed     추운 날 규칙(cold_rules)을 지키는 후보가 없어 그대로 둠
       + skipped_unknown_subcategory, weather_unavailable (recommend와 같음)
     """
     cfg = config or CONFIG
@@ -371,10 +409,9 @@ def swap(
         reasons.append("no_candidates")
         return result
 
-    # 오프숄더와 어울리지 않는 후보는 다른 후보가 있으면 뺀다(recommend와 같은 규칙)
-    fitting = [o for o in options if not sc.off_shoulder_clash([*kept, o])]
+    # 오프숄더·추운 날 규칙에 걸리는 후보는 다른 후보가 있으면 뺀다(recommend와 같은 규칙)
     result.candidates = sorted(
-        (SwapCandidate(o.id, sc.outfit([*kept, o])) for o in (fitting or options)),
+        (SwapCandidate(o.id, sc.outfit([*kept, o])) for o in _rule_filter(sc, options, lambda o: [*kept, o], reasons)),
         key=lambda c: (-c.outfit.score, c.item_id),
     )
     return result
