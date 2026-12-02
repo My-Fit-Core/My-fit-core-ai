@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DETECTOR_CLASSES: dict[str, dict] = yaml.safe_load(
     (ROOT / "configs/categories.yaml").read_text(encoding="utf-8")
 )["detector_classes"]
-DETECTOR_VERSION = "deepfashion2-yolov8s-seg"
+DETECTOR_VERSION = "deepfashion2-yolov8s-seg+yolos-fashionpedia"
 TAGGER_VERSION = "fashion-clip-vitb32"  # app.pipeline.tagging.MODEL_VERSION과 같아야 한다(테스트가 확인)
 
 # 같은 옷을 두 번 검출한 것으로 보는 기준: 마스크가 작은 쪽의 이 비율 이상 겹치면(같은 대분류) 하나만 남긴다 [숫자]
@@ -218,7 +218,7 @@ def run_analysis(
             # ML 패키지는 실제 실행 때만 불러온다(테스트·기본 설치에서는 가짜를 넘긴다)
             try:
                 from app.pipeline.color import extract_colors
-                from app.pipeline.detection import detect as _detect
+                from app.pipeline.detection import detect_all as _detect
                 from app.pipeline.tagging import tag_item
             except ImportError as e:
                 raise JobError(ErrorCode.MODEL_UNAVAILABLE, f"ML 패키지 없음: {e}") from e

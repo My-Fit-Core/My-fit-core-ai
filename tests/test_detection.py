@@ -73,6 +73,30 @@ def test_load_detector_once(monkeypatch):
         detection.load_detector.cache_clear()
 
 
+def test_detect_accessories_bbox_mask(monkeypatch):
+    """fashionpedia 결과를 bbox 직사각형 마스크로 변환하는지 확인."""
+    fake = [{"label": "shoe", "score": 0.9, "box": {"xmin": 10, "ymin": 20, "xmax": 50, "ymax": 80}}]
+    monkeypatch.setattr(detection, "load_accessory_detector", lambda: (lambda image, **kw: fake))
+    img = Image.new("RGB", (100, 100))
+    results = detection.detect_accessories(img)
+    assert len(results) == 1
+    d = results[0]
+    assert d.df2_class == "shoe" and d.conf == pytest.approx(0.9)
+    assert d.mask[20:80, 10:50].all()
+    assert not d.mask[:20, :].any()
+
+
+def test_detect_accessories_filters_non_target(monkeypatch):
+    """의류 클래스(shirt 등)는 걸러내는지 확인."""
+    fake = [
+        {"label": "shirt, blouse", "score": 0.95, "box": {"xmin": 0, "ymin": 0, "xmax": 10, "ymax": 10}},
+        {"label": "bag, wallet", "score": 0.8, "box": {"xmin": 5, "ymin": 5, "xmax": 20, "ymax": 20}},
+    ]
+    monkeypatch.setattr(detection, "load_accessory_detector", lambda: (lambda image, **kw: fake))
+    results = detection.detect_accessories(Image.new("RGB", (50, 50)))
+    assert len(results) == 1 and results[0].df2_class == "bag, wallet"
+
+
 # 통합 테스트: 가중치가 있을 때만. 실제 사진은 DETECTOR_SAMPLE_IMAGE로 지정(커밋 금지).
 needs_weights = pytest.mark.skipif(
     not detection.WEIGHTS_PATH.exists(),
