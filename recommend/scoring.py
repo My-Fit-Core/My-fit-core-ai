@@ -167,8 +167,6 @@ class _Scorer:
                     return True
                 if t < rule["short_sleeve_below_c"] and i.sleeve == "short":
                     return True
-            if t < rule["shorts_below_c"] and i.subcategory == "shorts":
-                return True
             if i.category == self.cfg["outer_slot"] and any(
                 t < o["below_c"] and i.subcategory not in o["allowed"] for o in rule["outer"]
             ):
@@ -310,6 +308,17 @@ def recommend(
     def core_ids(o: Outfit) -> set[str]:
         return {v for k, v in o.items.items() if k in sc.core_slots}
 
+    # 추운 날 반바지는 세트 몇 개까지만(cold_rules.shorts_limit). 반바지 없는 후보가 없으면 제한하지 않는다
+    sl = cfg.get("cold_rules", {}).get("shorts_limit")
+    subs_by_id = {i.id: i.subcategory for s in by_slot.values() for i in s}
+
+    def has_limited(o: Outfit) -> bool:
+        return any(subs_by_id.get(v) in sl["subcategories"] for v in o.items.values())
+
+    capped = bool(sl) and sc.temp is not None and sc.temp < sl["below_c"] and any(
+        not has_limited(c) for c in candidates
+    )
+
     # 점수 순 greedy. 이미 고른 코디와 핵심 옷이 limit개 넘게 겹치면 건너뛰고, 못 채우면 limit을 늘린다
     picked: list[Outfit] = []
     limit = cfg["diversity"]["max_shared_core_items"]
@@ -319,6 +328,8 @@ def recommend(
             if len(picked) == n:
                 break
             if o in picked:
+                continue
+            if capped and has_limited(o) and sum(map(has_limited, picked)) >= sl["max_sets"]:
                 continue
             if all(len(core_ids(o) & core_ids(p)) <= limit for p in picked):
                 picked.append(o)
