@@ -26,9 +26,9 @@
 
 ## 결과·측정치
 
-- `pytest tests/test_recommend.py tests/test_recommend_endpoint.py tests/test_recommend_scenarios.py tests/test_schemas.py tests/test_recommend_style_mix.py`: 76개 통과(기존 62 + 새 14).
+- `pytest tests/test_recommend.py tests/test_recommend_endpoint.py tests/test_recommend_scenarios.py tests/test_schemas.py tests/test_recommend_style_mix.py`: 84개 통과(기존 70 + 새 14, develop에 #157 머지 후 기준).
 - `ruff check recommend app tests`: 통과.
-- 시나리오 샘플 변화: ① 페미닌 + 보조 미니멀에서 세 번째 세트 하의가 `bot_001` → `bot_002`로 바뀌었다(미니멀 점수 반영). 점수는 0.85/0.84/0.68 → 0.76/0.75/0.66. ②③④는 고른 옷이 같다.
+- 시나리오 샘플 변화: ① 페미닌 + 보조 미니멀에서 세 번째 세트 하의가 `bot_001` → `bot_002`로 바뀌었다(미니멀 점수 반영). 점수는 0.85/0.84/0.68 → 0.76/0.75/0.66. ②④는 고른 옷이 같다. ③ 한겨울 폭설은 이 PR이 아니라 #157(추운 날 규칙)로 세트가 바뀌어, 샘플 응답을 지금 develop 출력으로 맞췄다.
 
 ## 주요 결정
 
