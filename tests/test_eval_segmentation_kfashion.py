@@ -142,6 +142,7 @@ def test_match_boxes_one_to_one_above_threshold():
 
 
 def test_mask_row_uses_fill_as_default_and_zero_when_missing():
+    pytest.importorskip("cv2")
     import numpy as np
 
     truth = np.zeros((10, 10), dtype=bool)

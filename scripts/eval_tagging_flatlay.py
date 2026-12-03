@@ -1,10 +1,11 @@
-"""F-203 태깅 대분류 정확도 — Flat Lay 누끼 폴더 기준.
+"""F-203 태깅 대분류 정확도 — Flat Lay 폴더 기준.
 
-ground truth = 폴더 이름 (top / bottom / outerwear / ...)
+ground truth = 폴더 이름 (top / bottom / outerwear / shoes / bag / accessory / ...)
+폴더 이름이 categories.yaml 대분류와 다를 때는 FOLDER_ALIASES로 매핑한다.
 태거에 category 힌트 없이 돌려 대분류 예측 정확도를 측정한다.
 
-    python scripts/eval_tagging_flatlay.py
-    python scripts/eval_tagging_flatlay.py --dir ~/Desktop/"Flat Lay 누끼 BiRefNet"
+    python scripts/eval_tagging_flatlay.py --dir ~/Desktop/"Flat Lay"
+    python scripts/eval_tagging_flatlay.py --dir ~/Desktop/"Flat Lay 누끼"
 """
 
 import argparse
@@ -17,7 +18,25 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-DEFAULT_DIR = Path.home() / "Desktop" / "Flat Lay 누끼"
+DEFAULT_DIR = Path.home() / "Desktop" / "Flat Lay"
+
+import functools
+import os
+
+# Apple Silicon MPS 크래시 우회: torch import 전에 is_available을 False로 고정
+# lru_cache 래퍼로 교체해야 torch 내부 __wrapped__ 체크가 통과된다
+os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
+try:
+    import torch
+    if hasattr(torch.backends, "mps"):
+        torch.backends.mps.is_available = functools.lru_cache(maxsize=None)(lambda: False)
+except ImportError:
+    pass
+
+# categories.yaml 대분류와 다른 폴더 이름 매핑 (hat은 accessory의 소분류)
+FOLDER_ALIASES: dict[str, str] = {
+    "hat": "accessory",
+}
 
 
 def _mask_from_image(image: Image.Image) -> np.ndarray:
@@ -37,8 +56,8 @@ def run(root: Path) -> None:
 
     rows = []
     for cat_dir in cat_dirs:
-        truth = cat_dir.name
-        images = sorted(cat_dir.glob("*.png")) + sorted(cat_dir.glob("*.jpg"))
+        truth = FOLDER_ALIASES.get(cat_dir.name, cat_dir.name)
+        images = sorted(cat_dir.glob("*.png")) + sorted(cat_dir.glob("*.jpg")) + sorted(cat_dir.glob("*.jpeg"))
         if not images:
             continue
         print(f"\n[{truth}] {len(images)}개")
