@@ -5,6 +5,66 @@
 
 ---
 
+## 2026-12-03 — 악세서리 누끼 파이프라인 통합 (이슈 #144)
+
+### 뭘 하려 했나
+
+YOLO(DeepFashion2)에 없는 악세서리(모자·가방·신발)를 누끼 따는 기능을 파이프라인에 추가. yolos-fashionpedia로 bbox 검출 → rembg로 실제 마스크 추출.
+
+### 문제 1 — Gemini SDK 혼용
+
+`scripts/exp_gemini_mask.py`에서 `from google import genai`(신 SDK)를 썼는데, 설치된 건 `google-generativeai`(구 SDK). import 에러로 실험 스크립트가 죽었다.
+
+**해결:** `import google.generativeai as genai` + `genai.configure(api_key=...)` + `genai.GenerativeModel(...)` 패턴으로 교체.
+
+참고: 현재 환경에 설치된 SDK 확인 방법:
+```bash
+pip show google-generativeai google-genai 2>/dev/null | grep -E "^Name|^Version"
+```
+
+### 문제 2 — 콜백 서버 타임아웃 (E2E HTTP 테스트)
+
+E2E 테스트 시 콜백을 받을 임시 HTTP 서버를 `python -m http.server`로 띄웠는데, PUT 요청을 지원 안 해서 `501 Unsupported method ('PUT')` 에러. 또 rembg 977MB 모델 로드 + 추론이 60~90초 걸려서 테스트 스크립트가 콜백 수신 전에 죽는 문제도 있었다.
+
+**해결:**
+- `do_PUT` 핸들러를 추가한 커스텀 HTTPServer 클래스 작성
+- 서버를 테스트 스크립트와 별도로 background에서 먼저 띄워 놓고 유지
+
+```python
+class _Handler(BaseHTTPRequestHandler):
+    def do_POST(self): ...
+    def do_PUT(self):
+        length = int(self.headers.get("Content-Length", 0))
+        self.rfile.read(length)
+        self.send_response(200)
+        self.end_headers()
+```
+
+### 문제 3 — macOS NSException (pytest tests/ 전체 실행)
+
+`pytest tests/`로 전체 테스트를 돌리면 onnxruntime + torch MPS 충돌로 NSException이 터지며 프로세스가 죽는다. 단, 개별 파일(`pytest tests/test_detection.py` 등)은 정상 통과.
+
+**해결 없음 — 선행 이슈**: 이 브랜치 도입 전부터 존재하던 문제. 개별 파일 단위로 테스트하면 된다.
+
+### 문제 4 — develop 머지 충돌 (detect_accessories vs detect_accessory)
+
+PR #152 머지 시 develop에 `detect_accessories()`(bbox 직사각형 마스크)가 추가되어 충돌. 우리 `detect_accessory()`(rembg 마스크)와 중복.
+
+**해결 — 아키텍처 결정:**
+- `detect_accessory()` (rembg) 유지, `detect_accessories()` 제거
+- `detect_all()` = DeepFashion2 의류만 반환
+- 악세서리는 `find_regions()`에서 `req.category in {"accessory", "bag", "shoes"}` 조건으로만 `detect_accessory()` 호출
+
+중복 검출 없이 두 경로가 분리됨.
+
+### 관련 파일
+
+- `app/pipeline/detection.py` — `detect_accessory()`, `_bbox_to_full_mask()`, `detect_all()`
+- `app/pipeline/analyze.py` — `find_regions()` 내 악세서리 분기 (line 122~126)
+- `scripts/exp_gemini_mask.py`, `scripts/exp_accessory_seg.py` — 실험 스크립트
+
+---
+
 ## 2026-12-02 — 가방 소분류 평가 로컬 실행 환경 이슈
 
 ### 뭘 하려 했나
