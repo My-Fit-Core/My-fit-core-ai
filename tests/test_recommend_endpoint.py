@@ -136,3 +136,19 @@ def test_daily_applies_llm_pick(monkeypatch):
 
 def test_daily_no_base_returns_422():
     assert client.post("/v1/recommend/daily", json=_daily([_OUTER])).status_code == 422
+
+
+def test_daily_styles_do_not_repeat_same_outfit(monkeypatch):
+    """추구미끼리 같은 코디(상의·하의·원피스·아우터가 모두 같음)가 반복되지 않는다(12/03)."""
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    wardrobe = [
+        {"item_id": f"t{i}", "category": "top", "subcategory": "knit",
+         "style_scores": [{"style_id": 1, "score": 0.5}, {"style_id": 2, "score": 0.5}]} for i in range(3)
+    ] + [
+        {"item_id": f"b{i}", "category": "bottom", "subcategory": "slacks",
+         "style_scores": [{"style_id": 1, "score": 0.5}, {"style_id": 2, "score": 0.5}]} for i in range(3)
+    ]
+    body = client.post("/v1/recommend/daily", json=_daily(wardrobe, (1, 2))).json()
+    core = [frozenset(i for i in s["item_ids"]) for r in body["results"] for s in r["sets"]]
+    assert len(core) == len(set(core)) and len(core) >= 4
