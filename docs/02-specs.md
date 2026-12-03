@@ -114,6 +114,7 @@ v1 요약
 추천(F-302)은 백엔드 7시 배치에서 AI 서버 API를 호출해 실행한다.
 - `POST /v1/recommend`: 코디 세트 3종. `POST /v1/recommend/swap`: 슬롯 1개 대체 후보 랭킹(F-304).
 - `POST /v1/recommend/daily` (12/02 추가, 기존 엔드포인트는 그대로): `{weather, style_ids(1~3), wardrobe}` → `{results[{style_id, sets, reasons}], review, llm_tokens}`. 1차 규칙이 추구미마다 후보 5개를 고르고, 2차 LLM(Gemini Flash-Lite)이 글로 바꾼 후보를 보고 3개를 고른다. 사진은 보내지 않는다. 사용자당 하루 1번(배치)에 추구미를 한 번에 묻는다. `review`가 `applied`가 아니면(키 없음·실패·답 못 읽음) 1차 결과 그대로다. `261202-1700-01-recommend-llm-review.md`
+- `POST /v1/wardrobe/gaps` (12/03 추가): `{main_style_id, sub_style_ids, wardrobe}` → `{gaps[{code, message, category, style_id, combos_now, combos_after, below_c, suggest, ...}]}`. 무엇이 없어서 코디·추천이 막히는지(모델·LLM 없음, 토큰 0). `code`: `no_base`, `few_items`, `no_heavy_outer`, `no_long_sleeve`, `style_category_empty`. `message`는 참고용이고 화면 문구는 프론트가 정한다. `recommend/gaps.py`
 - 동기 응답이며 `job_id`가 없다.
 - 백엔드가 날씨 + 추구미 + 옷장 목록을 한 요청에 담아 보낸다. AI 서버는 날씨를 조회하지 않고 DB에도 접근하지 않는다.
 - 요청·응답 필드는 v1 스키마(§3 v1 요약)를 따른다. 옷장 아이템의 임베딩은 선택 필드다.

@@ -162,3 +162,11 @@ def test_daily_small_closet_repeats_instead_of_empty(monkeypatch):
     second = body["results"][1]
     assert second["sets"] and "repeated_across_styles" in second["reasons"]
     assert "repeated_across_styles" not in body["results"][0]["reasons"]
+
+
+def test_wardrobe_gaps_endpoint():
+    body = client.post("/v1/wardrobe/gaps", json={"main_style_id": 6, "wardrobe": [_TOP, _BOTTOM]}).json()
+    codes = [g["code"] for g in body["gaps"]]
+    assert "few_items" in codes and "no_heavy_outer" in codes
+    style_gap = next(g for g in body["gaps"] if g["code"] == "style_category_empty")
+    assert style_gap["style_id"] == 6 and style_gap["suggest"]
