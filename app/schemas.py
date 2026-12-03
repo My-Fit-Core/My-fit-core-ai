@@ -58,6 +58,9 @@ class UploadTarget(BaseModel):
 
 class AnalyzeRequest(BaseModel):
     job_id: str
+    event_id: str | None = Field(default=None, description="BE가 콜백에 그대로 돌려받을 이벤트 ID (#168)")
+    attempt: int | None = Field(default=None, description="재시도 횟수. 콜백에 그대로 포함 (#168)")
+    lease_token: str | None = Field(default=None, description="작업 임대 토큰. 콜백에 그대로 포함 (#168)")
     image_url: str = Field(description="원본 이미지 signed URL")
     callback_url: str = Field(description="결과를 POST할 URL (HMAC 서명 헤더 포함)")
     items: list[UploadTarget] = Field(

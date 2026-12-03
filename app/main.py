@@ -124,7 +124,7 @@ def _run_job(req: AnalyzeRequest) -> None:
                 raise UploadError(str(e)) from e
 
         result = run_analysis(req, fetch, upload)
-        send_result(req.callback_url, result, client)
+        send_result(req.callback_url, result, req, client)
 
 
 @app.post(

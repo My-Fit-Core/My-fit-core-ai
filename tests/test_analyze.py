@@ -239,7 +239,7 @@ def test_send_result_signs_and_retries(monkeypatch):
         return httpx.Response(500 if len(seen) < 3 else 200)
 
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
-        assert send_result("https://b/cb", _result(), client, sleep=lambda s: None)
+        assert send_result("https://b/cb", _result(), _req(), client, sleep=lambda s: None)
     assert len(seen) == 3
     last = seen[-1]
     headers = {TIMESTAMP_HEADER: last.headers[TIMESTAMP_HEADER], SIGNATURE_HEADER: last.headers[SIGNATURE_HEADER]}
@@ -249,13 +249,13 @@ def test_send_result_signs_and_retries(monkeypatch):
 def test_send_result_invalid_url_does_not_raise(monkeypatch):
     monkeypatch.delenv("AI_CALLBACK_HMAC_SECRET", raising=False)
     with httpx.Client() as client:
-        assert not send_result("not a url", _result(), client, sleep=lambda s: None)
+        assert not send_result("not a url", _result(), _req(), client, sleep=lambda s: None)
 
 
 def test_send_result_gives_up(monkeypatch):
     monkeypatch.delenv("AI_CALLBACK_HMAC_SECRET", raising=False)
     with httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(503))) as client:
-        assert not send_result("https://b/cb", _result(), client, sleep=lambda s: None)
+        assert not send_result("https://b/cb", _result(), _req(), client, sleep=lambda s: None)
 
 
 @pytest.mark.parametrize("cls", ["vest", "sling_dress", "long_sleeved_outwear"])
