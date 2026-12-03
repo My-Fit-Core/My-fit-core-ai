@@ -1,0 +1,19 @@
+.git
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+
+# 가중치·데이터는 실행 시 다운로드하거나 볼륨으로 마운트
+weights/
+data/
+*.pt
+
+# 개발 전용
+notebooks/
+docs/
+tests/
+.env
+.env.*
+yolov8n.pt
