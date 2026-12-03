@@ -88,7 +88,7 @@ class Fake:
 
 
 def _run(req, fake):
-    return run_analysis(req, fake.fetch, fake.upload, detect=fake.detect, tag=_tag, colors=_colors)
+    return run_analysis(req, fake.fetch, fake.upload, detect=fake.detect, tag=_tag, colors=_colors, detect_accessory=lambda img: [])
 
 
 def test_succeeded_two_items():
