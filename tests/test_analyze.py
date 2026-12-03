@@ -26,7 +26,7 @@ def _jpeg(size=(W, H)) -> bytes:
     return buf.getvalue()
 
 
-def _req(n=2, category=None) -> AnalyzeRequest:
+def _req(n=2, category=None, event_id=None, attempt=None, lease_token=None) -> AnalyzeRequest:
     return AnalyzeRequest(
         job_id="j1",
         image_url="https://s/raw.jpg",
@@ -35,6 +35,9 @@ def _req(n=2, category=None) -> AnalyzeRequest:
             {"client_item_key": f"k{i}", "upload_url": f"https://s/k{i}.png?sig=x"} for i in range(n)
         ],
         category=category,
+        event_id=event_id,
+        attempt=attempt,
+        lease_token=lease_token,
     )
 
 
@@ -239,7 +242,7 @@ def test_send_result_signs_and_retries(monkeypatch):
         return httpx.Response(500 if len(seen) < 3 else 200)
 
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
-        assert send_result("https://b/cb", _result(), client, sleep=lambda s: None)
+        assert send_result("https://b/cb", _result(), _req(), client, sleep=lambda s: None)
     assert len(seen) == 3
     last = seen[-1]
     headers = {TIMESTAMP_HEADER: last.headers[TIMESTAMP_HEADER], SIGNATURE_HEADER: last.headers[SIGNATURE_HEADER]}
@@ -249,13 +252,13 @@ def test_send_result_signs_and_retries(monkeypatch):
 def test_send_result_invalid_url_does_not_raise(monkeypatch):
     monkeypatch.delenv("AI_CALLBACK_HMAC_SECRET", raising=False)
     with httpx.Client() as client:
-        assert not send_result("not a url", _result(), client, sleep=lambda s: None)
+        assert not send_result("not a url", _result(), _req(), client, sleep=lambda s: None)
 
 
 def test_send_result_gives_up(monkeypatch):
     monkeypatch.delenv("AI_CALLBACK_HMAC_SECRET", raising=False)
     with httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(503))) as client:
-        assert not send_result("https://b/cb", _result(), client, sleep=lambda s: None)
+        assert not send_result("https://b/cb", _result(), _req(), client, sleep=lambda s: None)
 
 
 def test_to_be_payload_shape():
@@ -277,9 +280,10 @@ def test_to_be_payload_shape():
             )
         ],
     )
-    p = _to_be_payload(result, event_id="ev1", attempt=1, lease_token="tok")
+    req = _req(event_id="ev1", attempt=1, lease_token="tok")
+    p = _to_be_payload(result, req)
     assert p["status"] == "succeeded"
-    assert p["model_versions"] == {"model": "tagger+detector"}
+    assert p["model_versions"] == {"analysis": "tagger+detector"}
     assert p["event_id"] == "ev1"
     assert p["attempt"] == 1
     assert p["lease_token"] == "tok"
@@ -287,7 +291,8 @@ def test_to_be_payload_shape():
     assert item["mask_object_key"] == "path/k0.png"
     assert item["item_index"] == 0
     assert item["attributes"]["color_hex"] == "#ffffff"
-    assert item["attributes"]["aesthetic_scores"] == {1: 0.8}
+    assert item["attributes"]["subcategory"] == "tshirt"
+    assert item["attributes"]["aesthetic_scores"] == [{"style_id": 1, "score": 0.8}]
 
 
 @pytest.mark.parametrize("cls", ["vest", "sling_dress", "long_sleeved_outwear"])
