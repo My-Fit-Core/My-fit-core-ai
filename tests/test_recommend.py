@@ -566,3 +566,16 @@ def test_shorts_limited_not_banned_when_cold():
     only_shorts = [i for i in wardrobe if i.id != "b_sl"]
     assert all(o.items["bottom"] != "b_sl" for o in recommend(only_shorts, cold, "minimal").outfits)
     assert len(recommend(only_shorts, cold, "minimal").outfits) == 3
+
+
+def test_rain_avoids_long_dress():
+    """비 오는 날 롱원피스도 롱스커트처럼 감점한다(12/03). 빼지는 않아 추구미 점수가 같으면 다른 조합이 앞선다."""
+    wardrobe = _w(
+        Item("d_long", "dress", "long_dress", {"minimal": 0.5}, sleeve="long"),
+        Item("t1", "top", "knit", {"minimal": 0.5}),
+        Item("b1", "bottom", "slacks", {"minimal": 0.5}),
+    )
+    dry = recommend(wardrobe, Weather(temp_c=18, precip_type="none"), "minimal").outfits
+    wet = recommend(wardrobe, Weather(temp_c=18, precip_type="rain"), "minimal").outfits
+    score = lambda outs: next(o.score for o in outs if "dress" in o.items)
+    assert score(wet) < score(dry) and "dress" not in wet[0].items

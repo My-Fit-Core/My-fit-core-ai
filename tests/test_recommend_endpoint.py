@@ -152,3 +152,13 @@ def test_daily_styles_do_not_repeat_same_outfit(monkeypatch):
     body = client.post("/v1/recommend/daily", json=_daily(wardrobe, (1, 2))).json()
     core = [frozenset(i for i in s["item_ids"]) for r in body["results"] for s in r["sets"]]
     assert len(core) == len(set(core)) and len(core) >= 4
+
+
+def test_daily_small_closet_repeats_instead_of_empty(monkeypatch):
+    """옷장이 작으면 뒤 추구미를 비우지 않고 겹치는 코디로 채우고 repeated_across_styles를 붙인다(12/03)."""
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    body = client.post("/v1/recommend/daily", json=_daily([_TOP, _BOTTOM], (1, 2))).json()
+    second = body["results"][1]
+    assert second["sets"] and "repeated_across_styles" in second["reasons"]
+    assert "repeated_across_styles" not in body["results"][0]["reasons"]
