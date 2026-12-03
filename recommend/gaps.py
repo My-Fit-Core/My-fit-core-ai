@@ -38,13 +38,13 @@ def analyze(wardrobe: list[Item], style_keys: list[str], cfg: dict | None = None
 
     now = _combos(n["top"], n["bottom"], n["dress"])
     for cat, ko in (("top", "상의"), ("bottom", "하의")):
-        if n[cat] < g["min_count"][cat]:
-            after = _combos(n["top"] + (cat == "top"), n["bottom"] + (cat == "bottom"), n["dress"])
+        after = _combos(n["top"] + (cat == "top"), n["bottom"] + (cat == "bottom"), n["dress"])
+        if n[cat] < g["min_count"][cat] and after > now:  # 상대편이 0벌이면 1벌 더해도 늘지 않는다(no_base가 알린다)
             out.append({"code": "few_items", "category": cat, "count": n[cat], "combos_now": now, "combos_after": after,
                         "message": f"{ko}를 한 벌 더 등록하면 코디가 {now}개에서 {after}개로 늘어요"})
 
     outers = {i.subcategory for i in by_cat.get(cfg["outer_slot"], [])}
-    heavy = cold["outer"][-1]  # 가장 추운 줄(코트·패딩)
+    heavy = min(cold["outer"], key=lambda o: o["below_c"])  # 가장 추운 줄(코트·패딩)
     if not outers & set(heavy["allowed"]):
         out.append({"code": "no_heavy_outer", "below_c": heavy["below_c"], "suggest": heavy["allowed"],
                     "message": f"코트·패딩이 없어서 {heavy['below_c']}°C 아래로 추워지면 추천을 만들기 어려워요"})

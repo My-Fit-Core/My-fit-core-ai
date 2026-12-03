@@ -36,3 +36,10 @@ def test_unknown_sleeve_counts_as_possible_long_and_inner_ignored():
     assert "no_long_sleeve" not in _codes(w)
     w = [Item("t1", "top", "tshirt", sleeve="short"), Item("i1", "top", "inner_tshirt", sleeve="long")]
     assert "no_long_sleeve" in _codes(w)
+
+
+def test_few_items_only_when_combos_grow():
+    assert "few_items" not in _codes([Item("d1", "dress", "long_dress")])
+    gaps = analyze([Item("t1", "top", "knit"), Item("t2", "top", "knit")], ["casual"])
+    few = [g for g in gaps if g["code"] == "few_items"]
+    assert [g["category"] for g in few] == ["bottom"] and (few[0]["combos_now"], few[0]["combos_after"]) == (0, 2)
