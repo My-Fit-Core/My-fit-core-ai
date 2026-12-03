@@ -198,6 +198,26 @@ def recommend(req: RecommendRequest) -> RecommendResult:
 
 # 1차(규칙)가 추구미마다 고르는 후보 수. 2차 LLM 검수가 이 중 3개를 고른다(12/02 결정)
 DAILY_CANDIDATES = 5
+# 추구미끼리 같은 코디가 반복되지 않게(12/03 사용자): 앞 추구미가 쓴 조합(상의·하의·원피스·아우터가 모두 같음)은
+# 뒤 추구미 후보에서 뺀다. 빠진 자리는 더 넉넉히 뽑은 목록(DAILY_POOL)에서 채운다
+DAILY_POOL = 12
+_CORE_SLOTS = ("top", "inner_top", "bottom", "dress", "outerwear")
+
+
+def _distinct_across_styles(groups: dict, k: int) -> dict:
+    """style_ids 순서(메인 먼저)로 돌며 이미 나온 조합을 뺀 뒤 k개씩. groups 값은 (기본 후보, 넉넉한 후보)."""
+    seen: set = set()
+    out = {}
+    for sid, (base, extra) in groups.items():
+        outfits = [*base, *(o for o in extra if o not in base)]
+        kept = []
+        for o in outfits:
+            key = frozenset((s, v) for s, v in o.items.items() if s in _CORE_SLOTS)
+            if key not in seen and len(kept) < k:
+                kept.append(o)
+                seen.add(key)
+        out[sid] = kept
+    return out
 DAILY_SETS = 3
 _REVIEW_STATUS = {"llm_review_skipped": "skipped", "llm_review_failed": "failed", "llm_review_unreadable": "unreadable"}
 
@@ -217,13 +237,18 @@ def recommend_daily(req: DailyRecommendRequest) -> DailyRecommendResult:
             status_code=422,
             detail="옷장에 추천 가능한 조합이 없습니다. 상의+하의 또는 원피스를 등록해 주세요.",
         )
+    extra = {sid: _scoring_recommend(items, weather, _style_key(sid), n=DAILY_POOL) for sid in first}
+    pools = _distinct_across_styles({sid: (r.outfits, extra[sid].outfits) for sid, r in first.items()}, DAILY_CANDIDATES)
     final, reasons, usage = _llm_review(
-        {_style_key(sid): r.outfits for sid, r in first.items()}, items, weather, n=DAILY_SETS
+        {_style_key(sid): pools[sid] for sid in first}, items, weather, n=DAILY_SETS
     )
     results = []
     for sid, r in first.items():
         outs = final[_style_key(sid)]
         rs = [x for x in r.reasons if x != "fewer_than_requested"]  # 후보 5개 기준이라 3개 기준으로 다시 본다
+        # 겹친 조합을 빼고 넉넉한 목록에서 채웠으면, 그 목록의 겹침 완화 여부를 따른다
+        if any(o not in r.outfits for o in pools[sid]) and "diversity_relaxed" in extra[sid].reasons                 and "diversity_relaxed" not in rs:
+            rs.append("diversity_relaxed")
         if len(outs) < DAILY_SETS:
             rs.append("fewer_than_requested")
         results.append(StyleSets(
