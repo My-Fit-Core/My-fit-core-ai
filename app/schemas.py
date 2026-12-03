@@ -185,6 +185,28 @@ class RecommendResult(BaseModel):
     )
 
 
+class DailyRecommendRequest(BaseModel):
+    """하루 추천(새벽 미리 계산용, 12/02). 추구미 여러 개를 한 번에 받아 추구미별로 세트를 돌려준다."""
+
+    weather: WeatherInput
+    style_ids: list[int] = Field(min_length=1, max_length=3, description="추천할 추구미 style_id (사용자가 고른 것)")
+    wardrobe: list[WardrobeItemInput]
+
+
+class StyleSets(BaseModel):
+    style_id: int
+    sets: list[OutfitSetOutput]
+    reasons: list[str] = []
+
+
+class DailyRecommendResult(BaseModel):
+    results: list[StyleSets]
+    review: Literal["applied", "skipped", "failed", "unreadable"] = Field(
+        description="2차 LLM 검수 결과. applied가 아니면 1차(규칙) 결과 그대로다"
+    )
+    llm_tokens: int | None = Field(default=None, description="LLM 검수에 쓴 토큰 수(입력+출력)")
+
+
 class SwapRequest(RecommendRequest):
     outfit_item_ids: list[str] = Field(description="현재 코디 아이템 ID 목록")
     slot: str = Field(description="교체할 슬롯의 대분류 category")
@@ -192,3 +214,36 @@ class SwapRequest(RecommendRequest):
 
 class SwapResult(BaseModel):
     candidates: list[str] = Field(description="교체 후보 item_id 목록 (점수 높은 순)")
+
+
+# ── LLM 스타일리스트 코멘트 (F-303, P1) ─────────────────────────────────────
+
+
+class CommentRequest(BaseModel):
+    weather: WeatherInput
+    main_style_id: int = Field(description="메인 추구미 style_id")
+    outfit_item_ids: list[str] = Field(description="추천된 코디 아이템 ID 목록")
+    outfit_categories: list[str] = Field(description="아이템 ID 순서와 대응하는 대분류 목록")
+
+
+class CommentResult(BaseModel):
+    comment: str = Field(description="한국어 스타일리스트 코멘트. API 키 없거나 오류 시 빈 문자열")
+
+
+# ── 따라입기 유사도 (F-402) ───────────────────────────────────────────────────
+
+
+class FollowOutfitRequest(BaseModel):
+    post_items: list[WardrobeItemInput] = Field(description="포스트 착장 아이템 (embedding 필수)")
+    wardrobe: list[WardrobeItemInput] = Field(description="내 옷장 아이템 (embedding 필수)")
+
+
+class FollowItemMatch(BaseModel):
+    post_item_id: str
+    wardrobe_item_id: str | None = Field(default=None, description="None = 같은 카테고리 옷 없음 (FED-005)")
+    similarity: float = Field(ge=0, le=1)
+
+
+class FollowOutfitResult(BaseModel):
+    matches: list[FollowItemMatch]
+    rate: float = Field(ge=0, le=100, description="전체 매칭률 %, 0 = FED-005 empty state 트리거")

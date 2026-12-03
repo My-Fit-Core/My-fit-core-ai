@@ -23,7 +23,6 @@ WEIGHTS_PATH = Path(
 # ponytail: PoC(K-Fashion) 값. Flat Lay로 튜닝하게 되면(T5, T13) configs/로 옮긴다
 CONF = 0.25
 
-
 @dataclass
 class Detection:
     bbox: tuple[float, float, float, float]  # 픽셀 xyxy. 정규화는 API 경계(T6/T12)에서
@@ -149,3 +148,8 @@ def detect_accessory(image: Image.Image) -> list[Detection]:
             mask=_bbox_to_full_mask(image, bbox),
         ))
     return detections
+
+
+def detect_all(image: Image.Image, max_items: int = 6) -> list[Detection]:
+    """DeepFashion2(의류) 검출. 악세서리는 find_regions에서 detect_accessory로 별도 처리."""
+    return detect(image, max_items)

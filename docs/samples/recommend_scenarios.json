@@ -1,0 +1,796 @@
+{
+  "1_정상_봄날씨_페미닌": {
+    "request": {
+      "weather": {
+        "temperature": 18,
+        "precipitation_type": "none",
+        "humidity": 55,
+        "wind_speed": 2,
+        "precipitation_prob": 5
+      },
+      "main_style_id": 3,
+      "sub_style_ids": [
+        1
+      ],
+      "wardrobe": [
+        {
+          "item_id": "top_001",
+          "category": "top",
+          "subcategory": "tshirt",
+          "sleeve": "short",
+          "style_scores": [
+            {
+              "style_id": 2,
+              "score": 0.7
+            },
+            {
+              "style_id": 1,
+              "score": 0.3
+            }
+          ]
+        },
+        {
+          "item_id": "top_002",
+          "category": "top",
+          "subcategory": "blouse",
+          "sleeve": "long",
+          "style_scores": [
+            {
+              "style_id": 3,
+              "score": 0.7
+            },
+            {
+              "style_id": 6,
+              "score": 0.4
+            }
+          ]
+        },
+        {
+          "item_id": "top_003",
+          "category": "top",
+          "subcategory": "hoodie",
+          "sleeve": "long",
+          "style_scores": [
+            {
+              "style_id": 4,
+              "score": 0.6
+            },
+            {
+              "style_id": 2,
+              "score": 0.3
+            }
+          ]
+        },
+        {
+          "item_id": "top_004",
+          "category": "top",
+          "subcategory": "knit",
+          "sleeve": "long",
+          "warmth": "warm",
+          "style_scores": [
+            {
+              "style_id": 1,
+              "score": 0.6
+            },
+            {
+              "style_id": 3,
+              "score": 0.3
+            }
+          ]
+        },
+        {
+          "item_id": "bot_001",
+          "category": "bottom",
+          "subcategory": "jeans",
+          "style_scores": [
+            {
+              "style_id": 2,
+              "score": 0.5
+            },
+            {
+              "style_id": 4,
+              "score": 0.3
+            }
+          ]
+        },
+        {
+          "item_id": "bot_002",
+          "category": "bottom",
+          "subcategory": "slacks",
+          "style_scores": [
+            {
+              "style_id": 1,
+              "score": 0.6
+            },
+            {
+              "style_id": 6,
+              "score": 0.4
+            }
+          ]
+        },
+        {
+          "item_id": "bot_003",
+          "category": "bottom",
+          "subcategory": "mini_skirt",
+          "style_scores": [
+            {
+              "style_id": 3,
+              "score": 0.7
+            },
+            {
+              "style_id": 5,
+              "score": 0.4
+            }
+          ]
+        },
+        {
+          "item_id": "drs_001",
+          "category": "dress",
+          "subcategory": "long_dress",
+          "style_scores": [
+            {
+              "style_id": 3,
+              "score": 0.8
+            },
+            {
+              "style_id": 7,
+              "score": 0.4
+            }
+          ]
+        },
+        {
+          "item_id": "out_001",
+          "category": "outerwear",
+          "subcategory": "coat",
+          "warmth": "warm",
+          "style_scores": [
+            {
+              "style_id": 1,
+              "score": 0.6
+            },
+            {
+              "style_id": 3,
+              "score": 0.4
+            }
+          ]
+        },
+        {
+          "item_id": "out_002",
+          "category": "outerwear",
+          "subcategory": "cardigan",
+          "warmth": "normal",
+          "style_scores": [
+            {
+              "style_id": 3,
+              "score": 0.5
+            },
+            {
+              "style_id": 7,
+              "score": 0.4
+            }
+          ]
+        },
+        {
+          "item_id": "sho_001",
+          "category": "shoes",
+          "subcategory": "sneakers",
+          "style_scores": [
+            {
+              "style_id": 2,
+              "score": 0.5
+            },
+            {
+              "style_id": 4,
+              "score": 0.5
+            }
+          ]
+        },
+        {
+          "item_id": "sho_002",
+          "category": "shoes",
+          "subcategory": "flats",
+          "style_scores": [
+            {
+              "style_id": 3,
+              "score": 0.7
+            },
+            {
+              "style_id": 6,
+              "score": 0.4
+            }
+          ]
+        },
+        {
+          "item_id": "bag_001",
+          "category": "bag",
+          "subcategory": "shoulder_bag",
+          "style_scores": [
+            {
+              "style_id": 3,
+              "score": 0.6
+            },
+            {
+              "style_id": 1,
+              "score": 0.3
+            }
+          ]
+        }
+      ]
+    },
+    "response": {
+      "sets": [
+        {
+          "item_ids": [
+            "drs_001",
+            "sho_002",
+            "bag_001"
+          ],
+          "score": 0.8500000000000001
+        },
+        {
+          "item_ids": [
+            "top_002",
+            "bot_003",
+            "sho_002",
+            "bag_001"
+          ],
+          "score": 0.8374999999999999
+        },
+        {
+          "item_ids": [
+            "top_001",
+            "bot_001",
+            "out_002",
+            "sho_002",
+            "bag_001"
+          ],
+          "score": 0.6799999999999999
+        }
+      ],
+      "reasons": []
+    }
+  },
+  "2_옷_적음": {
+    "request": {
+      "weather": {
+        "temperature": 20,
+        "precipitation_type": "none"
+      },
+      "main_style_id": 2,
+      "sub_style_ids": [],
+      "wardrobe": [
+        {
+          "item_id": "top_001",
+          "category": "top",
+          "subcategory": "tshirt",
+          "sleeve": "short",
+          "style_scores": [
+            {
+              "style_id": 2,
+              "score": 0.7
+            },
+            {
+              "style_id": 1,
+              "score": 0.3
+            }
+          ]
+        },
+        {
+          "item_id": "bot_001",
+          "category": "bottom",
+          "subcategory": "jeans",
+          "style_scores": [
+            {
+              "style_id": 2,
+              "score": 0.5
+            },
+            {
+              "style_id": 4,
+              "score": 0.3
+            }
+          ]
+        }
+      ]
+    },
+    "response": {
+      "sets": [
+        {
+          "item_ids": [
+            "top_001",
+            "bot_001"
+          ],
+          "score": 0.8
+        }
+      ],
+      "reasons": [
+        "fewer_than_requested"
+      ]
+    }
+  },
+  "3_날씨_극단_한겨울_폭설": {
+    "request": {
+      "weather": {
+        "temperature": -10,
+        "feels_like": -15,
+        "precipitation_type": "snow",
+        "wind_speed": 8,
+        "precipitation_prob": 80
+      },
+      "main_style_id": 1,
+      "sub_style_ids": [],
+      "wardrobe": [
+        {
+          "item_id": "top_001",
+          "category": "top",
+          "subcategory": "tshirt",
+          "sleeve": "short",
+          "style_scores": [
+            {
+              "style_id": 2,
+              "score": 0.7
+            },
+            {
+              "style_id": 1,
+              "score": 0.3
+            }
+          ]
+        },
+        {
+          "item_id": "top_002",
+          "category": "top",
+          "subcategory": "blouse",
+          "sleeve": "long",
+          "style_scores": [
+            {
+              "style_id": 3,
+              "score": 0.7
+            },
+            {
+              "style_id": 6,
+              "score": 0.4
+            }
+          ]
+        },
+        {
+          "item_id": "top_003",
+          "category": "top",
+          "subcategory": "hoodie",
+          "sleeve": "long",
+          "style_scores": [
+            {
+              "style_id": 4,
+              "score": 0.6
+            },
+            {
+              "style_id": 2,
+              "score": 0.3
+            }
+          ]
+        },
+        {
+          "item_id": "top_004",
+          "category": "top",
+          "subcategory": "knit",
+          "sleeve": "long",
+          "warmth": "warm",
+          "style_scores": [
+            {
+              "style_id": 1,
+              "score": 0.6
+            },
+            {
+              "style_id": 3,
+              "score": 0.3
+            }
+          ]
+        },
+        {
+          "item_id": "bot_001",
+          "category": "bottom",
+          "subcategory": "jeans",
+          "style_scores": [
+            {
+              "style_id": 2,
+              "score": 0.5
+            },
+            {
+              "style_id": 4,
+              "score": 0.3
+            }
+          ]
+        },
+        {
+          "item_id": "bot_002",
+          "category": "bottom",
+          "subcategory": "slacks",
+          "style_scores": [
+            {
+              "style_id": 1,
+              "score": 0.6
+            },
+            {
+              "style_id": 6,
+              "score": 0.4
+            }
+          ]
+        },
+        {
+          "item_id": "bot_003",
+          "category": "bottom",
+          "subcategory": "mini_skirt",
+          "style_scores": [
+            {
+              "style_id": 3,
+              "score": 0.7
+            },
+            {
+              "style_id": 5,
+              "score": 0.4
+            }
+          ]
+        },
+        {
+          "item_id": "drs_001",
+          "category": "dress",
+          "subcategory": "long_dress",
+          "style_scores": [
+            {
+              "style_id": 3,
+              "score": 0.8
+            },
+            {
+              "style_id": 7,
+              "score": 0.4
+            }
+          ]
+        },
+        {
+          "item_id": "out_001",
+          "category": "outerwear",
+          "subcategory": "coat",
+          "warmth": "warm",
+          "style_scores": [
+            {
+              "style_id": 1,
+              "score": 0.6
+            },
+            {
+              "style_id": 3,
+              "score": 0.4
+            }
+          ]
+        },
+        {
+          "item_id": "out_002",
+          "category": "outerwear",
+          "subcategory": "cardigan",
+          "warmth": "normal",
+          "style_scores": [
+            {
+              "style_id": 3,
+              "score": 0.5
+            },
+            {
+              "style_id": 7,
+              "score": 0.4
+            }
+          ]
+        },
+        {
+          "item_id": "sho_001",
+          "category": "shoes",
+          "subcategory": "sneakers",
+          "style_scores": [
+            {
+              "style_id": 2,
+              "score": 0.5
+            },
+            {
+              "style_id": 4,
+              "score": 0.5
+            }
+          ]
+        },
+        {
+          "item_id": "sho_002",
+          "category": "shoes",
+          "subcategory": "flats",
+          "style_scores": [
+            {
+              "style_id": 3,
+              "score": 0.7
+            },
+            {
+              "style_id": 6,
+              "score": 0.4
+            }
+          ]
+        },
+        {
+          "item_id": "bag_001",
+          "category": "bag",
+          "subcategory": "shoulder_bag",
+          "style_scores": [
+            {
+              "style_id": 3,
+              "score": 0.6
+            },
+            {
+              "style_id": 1,
+              "score": 0.3
+            }
+          ]
+        }
+      ]
+    },
+    "response": {
+      "sets": [
+        {
+          "item_ids": [
+            "top_001",
+            "bot_002",
+            "out_001",
+            "sho_001",
+            "bag_001"
+          ],
+          "score": 0.6799999999999999
+        },
+        {
+          "item_ids": [
+            "top_004",
+            "bot_001",
+            "out_002",
+            "sho_001",
+            "bag_001"
+          ],
+          "score": 0.59
+        },
+        {
+          "item_ids": [
+            "drs_001",
+            "out_001",
+            "sho_001",
+            "bag_001"
+          ],
+          "score": 0.6125
+        }
+      ],
+      "reasons": [
+        "diversity_relaxed"
+      ]
+    }
+  },
+  "4_swap_상의교체": {
+    "request": {
+      "weather": {
+        "temperature": 18,
+        "precipitation_type": "none",
+        "humidity": 55,
+        "wind_speed": 2,
+        "precipitation_prob": 5
+      },
+      "main_style_id": 3,
+      "sub_style_ids": [
+        1
+      ],
+      "wardrobe": [
+        {
+          "item_id": "top_001",
+          "category": "top",
+          "subcategory": "tshirt",
+          "sleeve": "short",
+          "style_scores": [
+            {
+              "style_id": 2,
+              "score": 0.7
+            },
+            {
+              "style_id": 1,
+              "score": 0.3
+            }
+          ]
+        },
+        {
+          "item_id": "top_002",
+          "category": "top",
+          "subcategory": "blouse",
+          "sleeve": "long",
+          "style_scores": [
+            {
+              "style_id": 3,
+              "score": 0.7
+            },
+            {
+              "style_id": 6,
+              "score": 0.4
+            }
+          ]
+        },
+        {
+          "item_id": "top_003",
+          "category": "top",
+          "subcategory": "hoodie",
+          "sleeve": "long",
+          "style_scores": [
+            {
+              "style_id": 4,
+              "score": 0.6
+            },
+            {
+              "style_id": 2,
+              "score": 0.3
+            }
+          ]
+        },
+        {
+          "item_id": "top_004",
+          "category": "top",
+          "subcategory": "knit",
+          "sleeve": "long",
+          "warmth": "warm",
+          "style_scores": [
+            {
+              "style_id": 1,
+              "score": 0.6
+            },
+            {
+              "style_id": 3,
+              "score": 0.3
+            }
+          ]
+        },
+        {
+          "item_id": "bot_001",
+          "category": "bottom",
+          "subcategory": "jeans",
+          "style_scores": [
+            {
+              "style_id": 2,
+              "score": 0.5
+            },
+            {
+              "style_id": 4,
+              "score": 0.3
+            }
+          ]
+        },
+        {
+          "item_id": "bot_002",
+          "category": "bottom",
+          "subcategory": "slacks",
+          "style_scores": [
+            {
+              "style_id": 1,
+              "score": 0.6
+            },
+            {
+              "style_id": 6,
+              "score": 0.4
+            }
+          ]
+        },
+        {
+          "item_id": "bot_003",
+          "category": "bottom",
+          "subcategory": "mini_skirt",
+          "style_scores": [
+            {
+              "style_id": 3,
+              "score": 0.7
+            },
+            {
+              "style_id": 5,
+              "score": 0.4
+            }
+          ]
+        },
+        {
+          "item_id": "drs_001",
+          "category": "dress",
+          "subcategory": "long_dress",
+          "style_scores": [
+            {
+              "style_id": 3,
+              "score": 0.8
+            },
+            {
+              "style_id": 7,
+              "score": 0.4
+            }
+          ]
+        },
+        {
+          "item_id": "out_001",
+          "category": "outerwear",
+          "subcategory": "coat",
+          "warmth": "warm",
+          "style_scores": [
+            {
+              "style_id": 1,
+              "score": 0.6
+            },
+            {
+              "style_id": 3,
+              "score": 0.4
+            }
+          ]
+        },
+        {
+          "item_id": "out_002",
+          "category": "outerwear",
+          "subcategory": "cardigan",
+          "warmth": "normal",
+          "style_scores": [
+            {
+              "style_id": 3,
+              "score": 0.5
+            },
+            {
+              "style_id": 7,
+              "score": 0.4
+            }
+          ]
+        },
+        {
+          "item_id": "sho_001",
+          "category": "shoes",
+          "subcategory": "sneakers",
+          "style_scores": [
+            {
+              "style_id": 2,
+              "score": 0.5
+            },
+            {
+              "style_id": 4,
+              "score": 0.5
+            }
+          ]
+        },
+        {
+          "item_id": "sho_002",
+          "category": "shoes",
+          "subcategory": "flats",
+          "style_scores": [
+            {
+              "style_id": 3,
+              "score": 0.7
+            },
+            {
+              "style_id": 6,
+              "score": 0.4
+            }
+          ]
+        },
+        {
+          "item_id": "bag_001",
+          "category": "bag",
+          "subcategory": "shoulder_bag",
+          "style_scores": [
+            {
+              "style_id": 3,
+              "score": 0.6
+            },
+            {
+              "style_id": 1,
+              "score": 0.3
+            }
+          ]
+        }
+      ],
+      "outfit_item_ids": [
+        "top_002",
+        "bot_003",
+        "sho_002",
+        "bag_001"
+      ],
+      "slot": "top"
+    },
+    "response": {
+      "candidates": [
+        "top_004",
+        "top_003",
+        "top_001"
+      ]
+    }
+  }
+}

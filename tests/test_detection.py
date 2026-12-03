@@ -86,12 +86,6 @@ def test_bbox_to_full_mask_shape(monkeypatch):
     """rembg를 가짜로 교체해 마스크 shape·dtype만 검증."""
     import app.pipeline.detection as det
 
-    fake_rgba = Image.fromarray(
-        np.dstack([
-            np.zeros((40, 60, 3), dtype=np.uint8),
-            np.full((40, 60), 200, dtype=np.uint8),
-        ]), mode="RGBA"
-    )
     monkeypatch.setattr(det, "_bbox_to_full_mask",
         lambda image, bbox: np.ones((image.height, image.width), dtype=bool))
 

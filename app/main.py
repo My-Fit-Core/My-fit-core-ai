@@ -30,16 +30,27 @@ from app.schemas import (
     API_VERSION,
     AnalyzeAccepted,
     AnalyzeRequest,
+    CommentRequest,
+    CommentResult,
+    FollowItemMatch,
+    FollowOutfitRequest,
+    FollowOutfitResult,
     OutfitSetOutput,
     RecommendRequest,
     RecommendResult,
     SwapRequest,
     SwapResult,
+    DailyRecommendRequest,
+    DailyRecommendResult,
+    StyleSets,
 )
+from recommend.comment import generate_comment
+from recommend.review import review as _llm_review
 from recommend.scoring import Item
 from recommend.scoring import Weather as ScoringWeather
 from recommend.scoring import recommend as _scoring_recommend
 from recommend.scoring import swap as _scoring_swap
+from recommend.similarity import match_outfit
 
 MODEL_VERSION = "mock-0"
 
@@ -185,6 +196,49 @@ def recommend(req: RecommendRequest) -> RecommendResult:
     )
 
 
+# 1차(규칙)가 추구미마다 고르는 후보 수. 2차 LLM 검수가 이 중 3개를 고른다(12/02 결정)
+DAILY_CANDIDATES = 5
+DAILY_SETS = 3
+_REVIEW_STATUS = {"llm_review_skipped": "skipped", "llm_review_failed": "failed", "llm_review_unreadable": "unreadable"}
+
+
+@app.post(
+    f"/{API_VERSION}/recommend/daily",
+    response_model=DailyRecommendResult,
+    dependencies=[Depends(require_secret)],
+)
+def recommend_daily(req: DailyRecommendRequest) -> DailyRecommendResult:
+    """하루 추천: 1차 규칙으로 추구미별 후보 5개 → 2차 LLM 검수로 3개. 백엔드가 새벽에 사용자마다 한 번 부른다."""
+    items = _to_scoring_items(req.wardrobe)
+    weather = _to_scoring_weather(req.weather)
+    first = {sid: _scoring_recommend(items, weather, _style_key(sid), n=DAILY_CANDIDATES) for sid in req.style_ids}
+    if not any(r.outfits for r in first.values()):
+        raise HTTPException(
+            status_code=422,
+            detail="옷장에 추천 가능한 조합이 없습니다. 상의+하의 또는 원피스를 등록해 주세요.",
+        )
+    final, reasons, usage = _llm_review(
+        {_style_key(sid): r.outfits for sid, r in first.items()}, items, weather, n=DAILY_SETS
+    )
+    results = []
+    for sid, r in first.items():
+        outs = final[_style_key(sid)]
+        rs = [x for x in r.reasons if x != "fewer_than_requested"]  # 후보 5개 기준이라 3개 기준으로 다시 본다
+        if len(outs) < DAILY_SETS:
+            rs.append("fewer_than_requested")
+        results.append(StyleSets(
+            style_id=sid,
+            sets=[OutfitSetOutput(item_ids=list(o.items.values()), score=o.score) for o in outs],
+            reasons=rs,
+        ))
+    tokens = usage.get("totalTokenCount")
+    return DailyRecommendResult(
+        results=results,
+        review=_REVIEW_STATUS.get(reasons[0], "failed") if reasons else "applied",
+        llm_tokens=tokens,
+    )
+
+
 @app.post(
     f"/{API_VERSION}/recommend/swap",
     response_model=SwapResult,
@@ -202,3 +256,41 @@ def recommend_swap(req: SwapRequest) -> SwapResult:
             detail=f"교체 가능한 '{req.slot}' 아이템이 옷장에 없습니다.",
         )
     return SwapResult(candidates=[c.item_id for c in result.candidates])
+
+
+@app.post(
+    f"/{API_VERSION}/recommend/comment",
+    response_model=CommentResult,
+    dependencies=[Depends(require_secret)],
+)
+async def recommend_comment(req: CommentRequest) -> CommentResult:
+    comment = await generate_comment(
+        outfit_categories=req.outfit_categories,
+        style_key=_style_key(req.main_style_id),
+        temp_c=req.weather.temperature,
+        precip_type=req.weather.precipitation_type,
+    )
+    return CommentResult(comment=comment)
+
+
+@app.post(
+    f"/{API_VERSION}/follow",
+    response_model=FollowOutfitResult,
+    dependencies=[Depends(require_secret)],
+)
+def follow_outfit(req: FollowOutfitRequest) -> FollowOutfitResult:
+    def _items(wardrobe):
+        return [(w.item_id, w.category, w.embedding) for w in wardrobe if w.embedding]
+
+    result = match_outfit(_items(req.post_items), _items(req.wardrobe))
+    return FollowOutfitResult(
+        matches=[
+            FollowItemMatch(
+                post_item_id=m.post_item_id,
+                wardrobe_item_id=m.wardrobe_item_id,
+                similarity=round(m.similarity, 4),
+            )
+            for m in result.matches
+        ],
+        rate=result.rate,
+    )

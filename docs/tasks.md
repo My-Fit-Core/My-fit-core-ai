@@ -47,6 +47,7 @@
 - [ ] T5: Flat Lay 누끼 경계 비교(YOLO 마스크 vs SAM 2.1 tiny)와 6벌 워밍 시간 측정 (요구사항: F-202, 선행: T1) — 이슈 #41
   - 완료 기준: 경계 품질 비교표와 6벌 시간을 Report에 기록하고 `02-specs.md` §2 분할 행의 `TBD` 해소.
   - 하지 말 것: SAM 3 도입, 가중치·테스트 이미지 커밋.
+  - 11/29 진행: 배경 제거 모델(rembg 3종) K-Fashion·콜라주 비교 → `261129-1646-01-cutout-matting.md` (PR #146). 후보 BiRefNet 경량판, 4060 PC 속도·T1 비교 뒤 결정
 
 ## C. API v1과 실제 `/v0/analyze` (P0)
 
@@ -82,8 +83,8 @@
   - 메모: T16 `swap()` 함수의 엔드포인트 `POST /v1/recommend/swap` 연결도 여기서 함께 한다.
 - [x] T16: `POST /v0/recommend/swap` 슬롯 대체 후보 랭킹 (요구사항: F-304, 선행: T15) — 함수만(엔드포인트는 T15에서), PR #68, `261123-1953-01-recommend-swap.md`
   - 완료 기준: `outfit_item_ids`와 `slot`(대분류) 입력, `candidates[]` 랭킹, 후보 없을 때 빈 목록과 사유.
-- [ ] T17: 추천 시나리오 테스트 — 오전 7시 배치 가정, 에러 없이 3종 응답 (요구사항: 승인 조건 2, 선행: T15, T16)
-  - 완료 기준: 정상/옷 적음/날씨 극단 시나리오 통과, 백엔드 담당과 공유할 샘플 요청·응답 JSON.
+- [x] T17: 추천 시나리오 테스트 — 오전 7시 배치 가정, 에러 없이 3종 응답 (요구사항: 승인 조건 2, 선행: T15, T16) — PR #149, `261130-2217-01-recommend-scenarios-t17.md`
+  - 완료 기준: 정상/옷 적음/날씨 극단 시나리오 통과(`tests/test_recommend_scenarios.py` 4개), 샘플 JSON(`docs/samples/recommend_scenarios.json`).
 
 ## E. 결과 전달·배포
 

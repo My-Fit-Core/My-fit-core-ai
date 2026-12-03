@@ -20,7 +20,7 @@
 
 | 상태 | 작업 | 이슈 | 관련 기능 | 파일 | 완료 Report |
 | --- | --- | --- | --- | --- | --- |
-| 완료 | 추천 엔진 v0 — 엔드포인트·swap 연결, 8개 HTTP 테스트 (T15) | — | F-302, F-304 | `recommend-engine-v0.md` | `261130-2216-01-recommend-endpoint-t15.md` |
+| 완료 | 추천 엔진 v0 — 엔드포인트·swap·시나리오 테스트 완료 (T15 PR#150, T17 PR#149) | — | F-302, F-304 | `recommend-engine-v0.md` | `261130-2217-01-recommend-scenarios-t17.md` |
 | 대기 | 오프숄더 규칙 jacket 제외 — blazer만 never_with 유지 | #130 | F-302, F-304 | — | |
 | 결정 대기 | 가방·모자·악세서리 소분류 확장 제안 검토 (HandoA01) | #132 | F-203, F-302 | `category-taxonomy.md` | `261127-0125-01-category-taxonomy-proposal.md` |
 | 대기 | 추구미별 온보딩 이미지 선정 및 Y2K 데이터 소스 확보 | #100 | F-201, F-203, F-302 | `data-and-target-review.md` | |
@@ -43,6 +43,8 @@
 | --- | --- | --- | --- | --- | --- |
 | 대기 | LLM 스타일리스트 코멘트 — 모델 선정 + 프로토타입 | #103 | F-303 | `llm-stylist-comment.md` | |
 | 대기 | 내 옷장으로 따라입기 유사도 검색 — 대안 조사 + 구현 | #104 | F-402 | `followalong-similarity.md` | |
+| 완료 | 추천 1차 규칙: 추운 날 반팔·얇은 아우터 빼기 (기온별 옷차림표 기준 -2°C, PR #157) | — | F-302, F-304 | — | `261202-1500-01-cold-weather-rules.md` |
+| 완료 | 추천 2차 LLM 검수 + `/v1/recommend/daily` (사용자 결정 12/02). 백엔드 7시 배치 연결은 백엔드 | — | F-302 | — | `261202-1700-01-recommend-llm-review.md` |
 | 대기 | 추천 점수 고도화 — 임베딩 유사도 + 가중치 | #106 | F-302 | `recommend-scoring-v1.md` | |
 
 ## 조사/실험

@@ -31,3 +31,8 @@ detector_classes:
   long_sleeved_dress: {category: dress, sleeve: long}
   vest_dress: {category: dress}
   sling_dress: {category: dress}
+  # yolos-fashionpedia 클래스 (신발·가방·모자 자동 검출)
+  shoe: {category: shoes}
+  "bag, wallet": {category: bag}
+  hat: {category: accessory}
+  scarf: {category: accessory}
