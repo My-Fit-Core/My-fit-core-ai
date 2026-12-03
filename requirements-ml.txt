@@ -7,5 +7,6 @@ torchvision
 transformers
 opencv-python-headless
 ultralytics
+rembg
 numpy
 scikit-learn
