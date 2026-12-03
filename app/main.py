@@ -237,11 +237,8 @@ def recommend_daily(req: DailyRecommendRequest) -> DailyRecommendResult:
             status_code=422,
             detail="옷장에 추천 가능한 조합이 없습니다. 상의+하의 또는 원피스를 등록해 주세요.",
         )
-    pools = _distinct_across_styles(
-        {sid: (r.outfits, _scoring_recommend(items, weather, _style_key(sid), n=DAILY_POOL).outfits)
-         for sid, r in first.items()},
-        DAILY_CANDIDATES,
-    )
+    extra = {sid: _scoring_recommend(items, weather, _style_key(sid), n=DAILY_POOL) for sid in first}
+    pools = _distinct_across_styles({sid: (r.outfits, extra[sid].outfits) for sid, r in first.items()}, DAILY_CANDIDATES)
     final, reasons, usage = _llm_review(
         {_style_key(sid): pools[sid] for sid in first}, items, weather, n=DAILY_SETS
     )
@@ -249,6 +246,9 @@ def recommend_daily(req: DailyRecommendRequest) -> DailyRecommendResult:
     for sid, r in first.items():
         outs = final[_style_key(sid)]
         rs = [x for x in r.reasons if x != "fewer_than_requested"]  # 후보 5개 기준이라 3개 기준으로 다시 본다
+        # 겹친 조합을 빼고 넉넉한 목록에서 채웠으면, 그 목록의 겹침 완화 여부를 따른다
+        if any(o not in r.outfits for o in pools[sid]) and "diversity_relaxed" in extra[sid].reasons                 and "diversity_relaxed" not in rs:
+            rs.append("diversity_relaxed")
         if len(outs) < DAILY_SETS:
             rs.append("fewer_than_requested")
         results.append(StyleSets(
