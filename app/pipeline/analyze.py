@@ -99,7 +99,7 @@ def normalize_bbox(bbox, size: tuple[int, int]) -> list[float]:
     ]
 
 
-def find_regions(image: Image.Image, req: AnalyzeRequest, detect) -> list[Region]:
+def find_regions(image: Image.Image, req: AnalyzeRequest, detect, detect_accessory=None) -> list[Region]:
     """검출기로 옷 영역을 찾는다. 신뢰도 높은 순, 업로드 대상 개수까지만.
 
     사용자가 대분류를 정한 직접 등록(req.category)은 한 벌로 본다. 그 대분류의 옷이 검출되면
@@ -120,9 +120,14 @@ def find_regions(image: Image.Image, req: AnalyzeRequest, detect) -> list[Region
 
     # 악세서리·가방·신발: DeepFashion2에 없으므로 yolos-fashionpedia + rembg로 검출
     if req.category in {"accessory", "bag", "shoes"}:
-        from app.pipeline.detection import FASHIONPEDIA_TO_CATEGORY, detect_accessory
+        if detect_accessory is None:
+            from app.pipeline.detection import FASHIONPEDIA_TO_CATEGORY, detect_accessory as _da
+            detect_accessory = _da
+            _cat_map = FASHIONPEDIA_TO_CATEGORY
+        else:
+            _cat_map = {}  # 주입된 detect_accessory는 카테고리를 직접 담아 돌려준다고 가정
         for d in detect_accessory(image):
-            cat = FASHIONPEDIA_TO_CATEGORY.get(d.df2_class, "accessory")
+            cat = _cat_map.get(getattr(d, "df2_class", ""), "accessory")
             regions.append(Region(d.bbox, d.mask, cat))
 
     regions = drop_duplicates(regions)
@@ -209,6 +214,7 @@ def run_analysis(
     detect=None,
     tag=None,
     colors=None,
+    detect_accessory=None,
 ) -> AnalyzeResult:
     """분석 한 건. 예외를 밖으로 던지지 않고 항상 결과(succeeded/partial_failed/failed)를 돌려준다."""
     model_version = f"{TAGGER_VERSION}+{DETECTOR_VERSION}"
@@ -240,7 +246,7 @@ def run_analysis(
         except ImageValidationError as e:
             raise JobError(ErrorCode.ANALYSIS_FAILED, f"사진 규격 오류({e.reason})") from e
         try:
-            regions = find_regions(image, req, detect)
+            regions = find_regions(image, req, detect, detect_accessory)
         except (ImportError, OSError, RuntimeError) as e:
             raise JobError(ErrorCode.MODEL_UNAVAILABLE, f"검출 모델 오류: {e}") from e
     except JobError as e:
