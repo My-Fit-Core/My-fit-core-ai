@@ -92,5 +92,5 @@ diversity: {max_shared_core_items: 0}
 # max_temp_c: 이 온도 초과이면 레이어드 불필요 (여름 제외)
 layered:
   inner_subcategories: [inner_tshirt, sleeveless_inner]
-  aesthetic_keys: [vintage_layered]
+  aesthetic_keys: [y2k_vintage]
   max_temp_c: 23
