@@ -8,5 +8,6 @@ transformers
 opencv-python-headless
 ultralytics
 rembg
+onnxruntime
 numpy
 scikit-learn
