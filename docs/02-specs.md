@@ -94,6 +94,17 @@ v1 요약
   | `CALLBACK_TIMEOUT` | 가능 | 콜백 전달 실패 |
   | `NO_GARMENT_DETECTED` | 무의미 | 검출 0벌 |
   | `ANALYSIS_FAILED` | 무의미 | 분석 실패. 이미지 규격 위반도 우선 여기로 보낸다 `[확인]`. 전용 코드 필요 여부는 `TBD` |
+  | `GARMENTS_OVERLAP` | 무의미 | 옷이 서로 가려 사진을 거절함. 새 사진이 필요하다(아래 옷 겹침 거절) |
+
+- 옷 겹침 거절 (결정: 사용자 12/02, My-Fit-Core/My-fit-core-BE#11). 구현은 `app/pipeline/overlap.py`, 기준 값은 `configs/overlap.yaml`(초안).
+  - 옷 한 벌의 가려진 면적이 그 옷 실루엣의 5%(`reject_ratio`) 이상이면 사진을 거절한다. 거절한 사진은 등록하지 않는다.
+  - 여러 옷이 한 옷을 가리면 가려진 면적을 합집합으로 한 번만 센다.
+  - 검사하지 않는 경우: 입은 사진(`is_worn_under`가 참인 하의·원피스가 있음), 사용자가 대분류를 고른 직접 등록(요청 `category`).
+  - 검사 시점: 중복 검출 제거와 입은 사진 처리 뒤, 누끼 업로드와 태깅 전.
+  - 거절 결과: `result_status: "failed"`, `items: []`, `errors`에 사진 전체 오류 1개(`code: GARMENTS_OVERLAP`, `client_item_key: null`).
+  - 선택 필드 `overlaps`: 겹침에 관련된 옷마다 `{index, bbox, category, occluded_ratio, overlapped_by}`. `index`는 검출 순서(신뢰도 높은 순, 0부터)다. `bbox`는 `items[].bbox`와 같은 0~1 좌표다. `overlapped_by`는 이 옷을 가린 옷의 `index` 목록이다. 거절하지 않은 결과에서는 빈 목록이다.
+  - 앱은 `overlaps`로 겹친 옷을 표시하고 새 사진을 요청한다.
+  - 선택 필드를 더한 변경이라 기존 호출자는 그대로 동작한다. 그래서 API 버전은 `v1`을 유지한다.
 
 - 임베딩은 분석 결과에 옷마다 담는다(11/25 백엔드 답변, §2).
 
