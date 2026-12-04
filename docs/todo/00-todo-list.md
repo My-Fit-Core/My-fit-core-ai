@@ -23,6 +23,7 @@
 | 완료 | 추천 엔진 v0 — 엔드포인트·swap·시나리오 테스트 완료 (T15 PR#150, T17 PR#149) | — | F-302, F-304 | `recommend-engine-v0.md` | `261130-2217-01-recommend-scenarios-t17.md` |
 | 대기 | 오프숄더 규칙 jacket 제외 — blazer만 never_with 유지 | #130 | F-302, F-304 | — | |
 | 결정 대기 | 가방·모자·악세서리 소분류 확장 제안 검토 (HandoA01) | #132 | F-203, F-302 | `category-taxonomy.md` | `261127-0125-01-category-taxonomy-proposal.md` |
+| 대기 | 잘린 옷 이미지 채우기(생성형 AI, 서빙 GPU) — 발표 이후 | — | F-202 | `garment-completion.md` | |
 | 대기 | 추구미별 온보딩 이미지 선정 및 Y2K 데이터 소스 확보 | #100 | F-201, F-203, F-302 | `data-and-target-review.md` | |
 | 대기 | 서빙 플랫폼 선정 및 Docker 배포 테스트 | #102 | 서빙 | `serving-platform.md` | |
 
