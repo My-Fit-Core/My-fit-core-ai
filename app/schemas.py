@@ -120,7 +120,7 @@ class AnalyzedItem(BaseModel):
         description="정확도가 확인된 디테일만 채운다. 빈 목록은 '없음'이 아니라 '확인된 것 없음'",
     )
     embedding: list[float] | None = Field(
-        default=None, description="FashionCLIP 이미지 임베딩 (512차원, L2 정규화)"
+        default=None, description="옷 이미지 임베딩, L2 정규화. embedding_model이 만든 값(12/04부터 marqo-fashion-siglip 768차원, 그 전 fashion-clip-vitb32 512차원)"
     )
 
 

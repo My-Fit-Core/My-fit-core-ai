@@ -1,6 +1,6 @@
 """Marqo-FashionSigLIP: 소분류·속성(재질·무늬·소매·핏) 판정용 (12/04 사용자 결정, Apache 2.0).
 
-추구미 점수와 임베딩은 FashionCLIP 그대로다(tagging.py). 비교 근거: docs/reports/261202-1700-02-siglip-full-compare.md
+임베딩(따라입기)도 SigLIP이다. 추구미 점수만 FashionCLIP이다(tagging.py). 비교 근거: docs/reports/261202-1700-02-siglip-full-compare.md
 의존성: open_clip_torch (requirements-ml.txt)
 """
 

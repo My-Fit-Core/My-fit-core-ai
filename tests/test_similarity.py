@@ -44,4 +44,12 @@ def test_same_pattern_breaks_near_tie():
     wardrobe = [("w_solid", "top", [0.99, 0.141]), ("w_check", "top", [0.98, 0.199])]
     assert match_outfit(post, wardrobe).matches[0].wardrobe_item_id == "w_solid"
     res = match_outfit(post, wardrobe, {"p1": "check"}, {"w_solid": "solid", "w_check": "check"})
-    assert res.matches[0].wardrobe_item_id == "w_check" and res.matches[0].similarity <= 1.0
+    assert res.matches[0].wardrobe_item_id == "w_check"
+    assert abs(res.matches[0].similarity - 0.98) < 1e-3  # 가산점은 고를 때만
+
+
+def test_different_embedding_dims_not_compared():
+    from recommend.similarity import match_outfit
+
+    res = match_outfit([("p1", "top", [1.0] * 4)], [("w1", "top", [1.0] * 3)])
+    assert res.matches[0].similarity == 0.0
