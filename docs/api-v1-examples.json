@@ -14,8 +14,8 @@
   "analyze_result_partial": {
     "job_id": "8f1c2a7e-0000-4000-8000-000000000001",
     "result_status": "partial_failed",
-    "model_version": "fashion-clip-vitb32+deepfashion2-yolov8s",
-    "embedding_model": "fashion-clip-vitb32",
+    "model_version": "fashion-clip-vitb32+deepfashion2-yolov8s-seg+yolos-fashionpedia+marqo-fashion-siglip",
+    "embedding_model": "marqo-fashion-siglip",
     "items": [
       {
         "client_item_key": "k1",
@@ -54,7 +54,7 @@
   "analyze_result_failed": {
     "job_id": "8f1c2a7e-0000-4000-8000-000000000002",
     "result_status": "failed",
-    "model_version": "fashion-clip-vitb32+deepfashion2-yolov8s",
+    "model_version": "fashion-clip-vitb32+deepfashion2-yolov8s-seg+yolos-fashionpedia+marqo-fashion-siglip",
     "embedding_model": null,
     "items": [],
     "errors": [{"code": "NO_GARMENT_DETECTED", "message": "옷을 찾지 못했습니다", "client_item_key": null}]

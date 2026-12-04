@@ -100,7 +100,7 @@ gaps:
   min_count: {top: 3, bottom: 2}   # 이보다 적으면 "몇 벌 더" 안내 [숫자]
   style_score_min: 0.5             # 이 점수 이상이면 그 추구미 옷으로 센다 [숫자]
   # 추구미별 대표 아이템(소분류). 그 추구미 옷이 상의·하의에 하나도 없으면 여기서 옷장에 없는 것을 추천한다
-  # 초안이다. 사용자가 패션 감각으로 고친다 [결정: 사용자]
+  # 초안 그대로 사용자 승인(12/04). 패션 감각으로 고칠 때는 여기만 바꾼다
   style_key_items:
     minimal: [knit, shirt, slacks, coat]
     casual: [sweatshirt, hoodie, jeans, sneakers]

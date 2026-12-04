@@ -217,7 +217,10 @@ def run_analysis(
     detect_accessory=None,
 ) -> AnalyzeResult:
     """분석 한 건. 예외를 밖으로 던지지 않고 항상 결과(succeeded/partial_failed/failed)를 돌려준다."""
-    model_version = f"{TAGGER_VERSION}+{DETECTOR_VERSION}"
+    from app.pipeline.tagging import embedding_model
+
+    emb_model = embedding_model()
+    model_version = f"{TAGGER_VERSION}+{DETECTOR_VERSION}" + (f"+{emb_model}" if emb_model != TAGGER_VERSION else "")
 
     def failed(code: ErrorCode, message: str) -> AnalyzeResult:
         return AnalyzeResult(
@@ -273,7 +276,7 @@ def run_analysis(
         job_id=req.job_id,
         result_status=status,
         model_version=model_version,
-        embedding_model=TAGGER_VERSION if items else None,
+        embedding_model=emb_model if items else None,
         items=items,
         errors=errors,
     )

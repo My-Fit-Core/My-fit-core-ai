@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # 이 저장소는 transformers 형식이다(open_clip hf-hub 설정 파일 없음, #87). 실험 스크립트와 같은 로더를 쓴다
 MODEL_NAME = "patrickjohncyh/fashion-clip"
 MODEL_VERSION = "fashion-clip-vitb32"
+SIGLIP_VERSION = "marqo-fashion-siglip"  # app/pipeline/siglip.py VERSION과 같다(테스트가 확인)
 
 
 def _read(name: str) -> dict:
@@ -33,6 +34,11 @@ def _read(name: str) -> dict:
 def _load_configs() -> tuple[dict, dict, dict]:
     """(styles.yaml, categories, attributes.yaml의 tagging) — 파일 변경 시 프로세스 재시작."""
     return _read("styles.yaml"), _read("categories.yaml")["categories"], _read("attributes.yaml")["tagging"]
+
+
+def embedding_model() -> str:
+    """결과 embedding을 만든 모델. 소분류·속성을 SigLIP으로 판정하면 임베딩도 SigLIP이다(12/04, 따라입기 무늬·재질)."""
+    return SIGLIP_VERSION if _load_configs()[2].get("encoder") == "siglip" else MODEL_VERSION
 
 
 @functools.cache
@@ -132,12 +138,14 @@ class TagResult:
 class _Scorer:
     """이미지 하나에 대한 문장별 logit(= logit_scale × 코사인 유사도)."""
 
-    def __init__(self, img_feat: np.ndarray, scale: float):
+    def __init__(self, img_feat: np.ndarray, scale: float, text_fn=None):
         self.img = img_feat
         self.scale = scale
+        self.text_fn = text_fn  # None이면 FashionCLIP 문장 임베딩(_text_feats)
 
     def logits(self, texts: list[str]) -> np.ndarray:
-        return self.scale * (self.img @ _text_feats(tuple(texts)).T).reshape(-1)
+        feats = (self.text_fn or _text_feats)(tuple(texts))
+        return self.scale * (self.img @ feats.T).reshape(-1)
 
     def choose(self, prompts: dict[str, str], min_prob: float) -> str | None:
         """후보 중 1위. 1위 확률이 min_prob보다 낮으면 None."""
@@ -153,11 +161,12 @@ class _Scorer:
 def _style_scores(sc: _Scorer, styles_cfg: dict) -> list[dict]:
     ind = styles_cfg["independent_score"]
     neutral = float(sc.logits(ind["neutral_prompts"]).mean())
+    calib = ind.get("calibration", {})  # 추구미별 점수 기준선(logit). 추구미끼리 비교할 때 높이를 맞춘다
     return [
         {
             "style_id": s["style_id"],
             "score": _sigmoid(
-                ind["temperature"] * (float(sc.logits(s["prompts"]).mean()) - neutral)
+                ind["temperature"] * (float(sc.logits(s["prompts"]).mean()) - neutral - calib.get(s["key"], 0.0))
                 + ind.get("offset", 0.0)
             ),
         }
@@ -236,22 +245,32 @@ def tag_item(
         raise ValueError(f"알 수 없는 대분류: {category}")
     model, processor = load_tagger()
     scale = float(model.logit_scale.detach().exp())
-    img_feat = _encode_image(model, processor, crop_item(image, bbox, mask))  # (1, D)
+    crop = crop_item(image, bbox, mask)
+    img_feat = _encode_image(model, processor, crop)  # (1, D), 추구미 점수·임베딩
     sc = _Scorer(img_feat, scale)
+    # 소분류·속성은 설정에 따라 SigLIP으로(12/04): 분류·재질·무늬가 더 정확하다
+    if attr_cfg.get("encoder") == "siglip":
+        from app.pipeline import siglip
+
+        sc_attr = _Scorer(siglip.encode_image(crop), siglip.scale(), siglip.text_feats)
+    else:
+        sc_attr = sc
+    # 임베딩(따라입기·유사도)은 소분류·속성과 같은 모델로: SigLIP이 무늬·재질을 더 잘 본다(사용자 12/04)
 
     sub_cfg = attr_cfg.get("subcategory", {})
     candidates = _category_candidates(
-        sc, categories, category, sub_cfg.get("prompts"), sub_cfg.get("ai_skip", ()), subcategories
+        sc_attr, categories, category, sub_cfg.get("prompts"), sub_cfg.get("ai_skip", ()), subcategories
     )
     cat = category or candidates[0]["category"]
     sub = candidates[0]["subcategory"]
-    attrs = _attributes(sc, attr_cfg, cat, sub)
+    attrs = _attributes(sc_attr, attr_cfg, cat, sub)
 
     return TagResult(
         category=cat,
         subcategory=sub,
         category_candidates=candidates,
         style_scores=_style_scores(sc, styles_cfg),
-        embedding=img_feat.reshape(-1).tolist(),
+        embedding=sc_attr.img.reshape(-1).tolist(),
+        model_version=embedding_model(),
         **attrs,
     )

@@ -11,3 +11,4 @@ rembg
 onnxruntime
 numpy
 scikit-learn
+open_clip_torch  # Marqo-FashionSigLIP(소분류·속성 판정, app/pipeline/siglip.py)

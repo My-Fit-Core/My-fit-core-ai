@@ -252,9 +252,11 @@ def test_tag_item_integration():
     patterns = yaml.safe_load((ROOT / "configs/attributes.yaml").read_text(encoding="utf-8"))["patterns"]
     assert result.pattern in patterns
     assert result.details == []
-    assert len(result.embedding) == 512
+    from app.pipeline.tagging import embedding_model
+
+    assert len(result.embedding) == (768 if embedding_model() == "marqo-fashion-siglip" else 512)
     assert abs(np.linalg.norm(result.embedding) - 1.0) < 1e-4
-    assert result.model_version == MODEL_VERSION
+    assert result.model_version == embedding_model()
 
     shoe = tag_item(img, bbox, mask, category="shoes")
     assert shoe.category == "shoes"
@@ -299,3 +301,25 @@ def test_allowed_limits_candidates(fake_texts):
     got = _category_candidates(_Scorer(img, 100.0), cats, "bottom", prompts, allowed=["jeans", "slacks"])
     assert [c["subcategory"] for c in got][:2] != ["shorts"] and {c["subcategory"] for c in got[:2]} == {"jeans", "slacks"}
     assert got[2]["subcategory"] == "shorts"  # 후보 3개는 유지
+
+
+def test_siglip_version_matches_module():
+    from app.pipeline import siglip
+    from app.pipeline.tagging import SIGLIP_VERSION
+
+    assert siglip.VERSION == SIGLIP_VERSION
+
+
+def test_style_calibration_shifts_only_that_style(fake_texts):
+    """추구미별 보정(calibration)은 그 추구미 점수만 낮춘다."""
+    from app.pipeline.tagging import _style_scores
+
+    fake_texts("a", [1, 0, 0])
+    fake_texts("b", [1, 0, 0])
+    fake_texts("n", [0, 1, 0])
+    img = np.array([[1.0, 0.0, 0.0]])
+    cfg = {"independent_score": {"temperature": 0.5, "offset": 0.0, "neutral_prompts": ["n"],
+                                 "calibration": {"k1": 10.0}},
+           "styles": [{"style_id": 1, "key": "k1", "prompts": ["a"]}, {"style_id": 2, "key": "k2", "prompts": ["b"]}]}
+    s1, s2 = (x["score"] for x in _style_scores(_Scorer(img, 1.0), cfg))  # 포화하지 않게 작은 scale
+    assert s1 < s2

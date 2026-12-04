@@ -6,9 +6,9 @@
 알고리즘:
   카테고리 필터 → 코사인 유사도 → 슬롯별 최고 매칭 → 평균 매칭률
 
-ponytail: cross-encoder 없음, 카테고리 필터 + 코사인 단독.
+ponytail: cross-encoder 없음, 카테고리 필터 + 코사인 + 무늬 가산점.
   ceiling: 소재·핏 차이가 임베딩에만 묻혀 과대 추정될 수 있음 (이슈 #145).
-  upgrade: fashionSigLIP 도입 시 임베딩 교체면 충분, 이 모듈 로직은 그대로.
+  12/04: 임베딩을 fashionSigLIP으로 교체(태깅 설정 encoder: siglip), 무늬가 같으면 가산점(사용자: 따라입기에 무늬가 중요).
 """
 
 from __future__ import annotations
@@ -20,6 +20,8 @@ from dataclasses import dataclass
 #   cosine ≤ _LOW → 0 %, cosine ≥ _HIGH → 100 %, 그 사이 선형 보간.
 _LOW = 0.30
 _HIGH = 0.95
+# 두 옷의 무늬(pattern)를 둘 다 알고 같으면 고를 때 코사인에 더한다(similarity·매칭률은 원래 코사인) [숫자]
+PATTERN_BONUS = 0.05
 
 
 @dataclass
@@ -36,6 +38,8 @@ class MatchResult:
 
 
 def _cosine(a: list[float], b: list[float]) -> float:
+    if len(a) != len(b):  # 다른 임베딩 모델(예: 512 vs 768)끼리는 비교하지 않는다
+        return 0.0
     dot = sum(x * y for x, y in zip(a, b))
     mag_a = math.sqrt(sum(x * x for x in a))
     mag_b = math.sqrt(sum(y * y for y in b))
@@ -52,15 +56,22 @@ def _to_rate(cosine: float) -> float:
 def match_outfit(
     post_items: list[tuple[str, str, list[float]]],  # (item_id, category, embedding)
     wardrobe: list[tuple[str, str, list[float]]],     # (item_id, category, embedding)
+    post_patterns: dict[str, str | None] | None = None,      # item_id → 무늬(없으면 무늬를 보지 않는다)
+    wardrobe_patterns: dict[str, str | None] | None = None,
 ) -> MatchResult:
     """포스트 아이템별 최적 옷장 매칭을 구하고 전체 매칭률을 반환한다.
 
     post_items, wardrobe 항목은 (item_id, category, embedding) 튜플.
     임베딩이 없는 항목은 호출 전에 걸러야 한다.
     """
+    post_patterns, wardrobe_patterns = post_patterns or {}, wardrobe_patterns or {}
     by_cat: dict[str, list[tuple[str, list[float]]]] = {}
     for item_id, cat, emb in wardrobe:
         by_cat.setdefault(cat, []).append((item_id, emb))
+
+    def bonus(post_id: str, wid: str) -> float:
+        p, w = post_patterns.get(post_id), wardrobe_patterns.get(wid)
+        return PATTERN_BONUS if p and w and p == w else 0.0
 
     matches: list[MatchedItem] = []
     for post_id, cat, post_emb in post_items:
@@ -68,9 +79,10 @@ def match_outfit(
         if not candidates:
             matches.append(MatchedItem(post_id, None, 0.0))
             continue
+        # 고를 때만 무늬 가산점을 더하고, similarity·매칭률은 원래 코사인 값으로 낸다
         best_id, best_sim = max(
             ((wid, _cosine(post_emb, wemb)) for wid, wemb in candidates),
-            key=lambda x: x[1],
+            key=lambda x: x[1] + bonus(post_id, x[0]),
         )
         matches.append(MatchedItem(post_id, best_id, best_sim))
 
