@@ -101,7 +101,9 @@ def test_succeeded_two_items():
     assert b.sleeve == "long"  # 바지 클래스에는 소매가 없어 태깅 값
     assert a.bbox == [0.0, 0.1, 0.25, 0.9]
     assert a.cutout_path == "https://s/k0.png"  # path가 없으면 쿼리 뺀 업로드 URL
-    assert res.embedding_model == "fashion-clip-vitb32"
+    from app.pipeline.tagging import embedding_model
+
+    assert res.embedding_model == embedding_model()
     png = Image.open(io.BytesIO(fake.uploads["https://s/k0.png?sig=x"]))
     assert png.mode == "RGBA" and png.size == (50, 80)
     AnalyzeResult.model_validate(json.loads(res.model_dump_json()))

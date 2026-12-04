@@ -27,10 +27,10 @@
 | 서빙 | FastAPI + Uvicorn | |
 | 검출 | YOLO(DeepFashion2, `deepfashion2_yolov8s-seg.pt`) | 기본으로 결정. 부위 판정도 YOLO 클래스만 쓴다(`261108-0315-01-category-poc.md`). Grounding DINO는 보류. 근거는 `261108-0305-01-detection-segmentation-poc.md` |
 | 분할·누끼 | YOLO 자체 마스크 + 구멍 메우기 | 기본으로 결정. SAM 2.1 tiny 추가 여부는 Flat Lay 사진에서 경계 품질 비교 후 결정 `TBD` |
-| 태깅·임베딩 | FashionCLIP (zero-shot) | 입력은 마스크 밖을 흰색으로 지우고 박스로 자른 사진(`261108-0315-01-category-poc.md`). 색상은 마스크 픽셀 k-means |
+| 태깅·임베딩 | 추구미 점수: FashionCLIP (zero-shot, 추구미별 보정). 소분류·속성·임베딩: Marqo-FashionSigLIP (12/04, `configs/attributes.yaml` `tagging.encoder`) | 근거 `261202-1700-02-siglip-full-compare.md`. 입력은 마스크 밖을 흰색으로 지우고 박스로 자른 사진(`261108-0315-01-category-poc.md`). 색상은 마스크 픽셀 k-means |
 | 추천 | 규칙 기반 점수 함수 (`recommend/`) | GPU 불필요. AI 서버에서 실행, 동기 응답(10/12 회의 안건 2, 4) |
 | LLM 코멘트 (P1) | Gemini Flash Lite (`gemini-flash-lite-latest`, `recommend/comment.py`) | 샘플 10개 품질 평가 완료(261202). 환경변수 `LLM_API_KEY` |
-| 벡터 저장 | Supabase pgvector (백엔드 DB) | 분석 결과에 옷별 임베딩과 `embedding_model`을 담고, 백엔드가 등록한 옷과 연결해 저장한다(11/25 백엔드 답변). FashionCLIP ViT-B/32, 512차원, L2 정규화, 코사인 유사도(= 내적). 백엔드 확인 대기 |
+| 벡터 저장 | Supabase pgvector (백엔드 DB) | 분석 결과에 옷별 임베딩과 `embedding_model`을 담고, 백엔드가 등록한 옷과 연결해 저장한다(11/25 백엔드 답변). Marqo-FashionSigLIP(ViT-B/16), **768차원**, `embedding_model: marqo-fashion-siglip`, L2 정규화, 코사인 유사도(= 내적). 12/04 FashionCLIP(512차원)에서 바꿨다. 백엔드 확인 대기 |
 
 - 패키지 버전: `requirements.txt`는 현재 버전으로 고정한다(10/12 회의 안건 10).
 

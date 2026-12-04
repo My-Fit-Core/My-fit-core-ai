@@ -34,3 +34,14 @@ def test_multiple_slots_rate_averaged():
     assert len(res.matches) == 2
     assert all(m.wardrobe_item_id is not None for m in res.matches)
     assert res.rate == 100.0
+
+
+def test_same_pattern_breaks_near_tie():
+    """임베딩이 거의 같으면 무늬가 같은 옷을 고른다(12/04). 무늬를 모르면 가산점 없음."""
+    from recommend.similarity import match_outfit
+
+    post = [("p1", "top", [1.0, 0.0])]
+    wardrobe = [("w_solid", "top", [0.99, 0.141]), ("w_check", "top", [0.98, 0.199])]
+    assert match_outfit(post, wardrobe).matches[0].wardrobe_item_id == "w_solid"
+    res = match_outfit(post, wardrobe, {"p1": "check"}, {"w_solid": "solid", "w_check": "check"})
+    assert res.matches[0].wardrobe_item_id == "w_check" and res.matches[0].similarity <= 1.0
