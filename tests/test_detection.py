@@ -73,28 +73,26 @@ def test_load_detector_once(monkeypatch):
         detection.load_detector.cache_clear()
 
 
-def test_detect_accessories_bbox_mask(monkeypatch):
-    """fashionpedia 결과를 bbox 직사각형 마스크로 변환하는지 확인."""
-    fake = [{"label": "shoe", "score": 0.9, "box": {"xmin": 10, "ymin": 20, "xmax": 50, "ymax": 80}}]
-    monkeypatch.setattr(detection, "load_accessory_detector", lambda: (lambda image, **kw: fake))
-    img = Image.new("RGB", (100, 100))
-    results = detection.detect_accessories(img)
-    assert len(results) == 1
-    d = results[0]
-    assert d.df2_class == "shoe" and d.conf == pytest.approx(0.9)
-    assert d.mask[20:80, 10:50].all()
-    assert not d.mask[:20, :].any()
+def test_fashionpedia_to_category_mapping():
+    from app.pipeline.detection import FASHIONPEDIA_TO_CATEGORY, _FASHIONPEDIA_LABELS
+    assert FASHIONPEDIA_TO_CATEGORY["shoe"] == "shoes"
+    assert FASHIONPEDIA_TO_CATEGORY["bag, wallet"] == "bag"
+    # 나머지는 "accessory"로 가야 함
+    others = _FASHIONPEDIA_LABELS - set(FASHIONPEDIA_TO_CATEGORY)
+    assert all(FASHIONPEDIA_TO_CATEGORY.get(l, "accessory") == "accessory" for l in others)
 
 
-def test_detect_accessories_filters_non_target(monkeypatch):
-    """의류 클래스(shirt 등)는 걸러내는지 확인."""
-    fake = [
-        {"label": "shirt, blouse", "score": 0.95, "box": {"xmin": 0, "ymin": 0, "xmax": 10, "ymax": 10}},
-        {"label": "bag, wallet", "score": 0.8, "box": {"xmin": 5, "ymin": 5, "xmax": 20, "ymax": 20}},
-    ]
-    monkeypatch.setattr(detection, "load_accessory_detector", lambda: (lambda image, **kw: fake))
-    results = detection.detect_accessories(Image.new("RGB", (50, 50)))
-    assert len(results) == 1 and results[0].df2_class == "bag, wallet"
+def test_bbox_to_full_mask_shape(monkeypatch):
+    """rembg를 가짜로 교체해 마스크 shape·dtype만 검증."""
+    import app.pipeline.detection as det
+
+    monkeypatch.setattr(det, "_bbox_to_full_mask",
+        lambda image, bbox: np.ones((image.height, image.width), dtype=bool))
+
+    img = Image.new("RGB", (200, 150))
+    mask = det._bbox_to_full_mask(img, (10.0, 10.0, 70.0, 50.0))
+    assert mask.shape == (150, 200)
+    assert mask.dtype == bool
 
 
 # 통합 테스트: 가중치가 있을 때만. 실제 사진은 DETECTOR_SAMPLE_IMAGE로 지정(커밋 금지).

@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from app.callback import SIGNATURE_HEADER, TIMESTAMP_HEADER, send_result, sign, verify
+from app.callback import SIGNATURE_HEADER, TIMESTAMP_HEADER, _to_be_payload, send_result, sign, verify
 from app.pipeline.analyze import UploadError, cutout_path, run_analysis
 from app.pipeline.tagging import TagResult
 from app.schemas import AnalyzeRequest, AnalyzeResult, UploadTarget
@@ -88,7 +88,7 @@ class Fake:
 
 
 def _run(req, fake):
-    return run_analysis(req, fake.fetch, fake.upload, detect=fake.detect, tag=_tag, colors=_colors)
+    return run_analysis(req, fake.fetch, fake.upload, detect=fake.detect, tag=_tag, colors=_colors, detect_accessory=lambda img: [])
 
 
 def test_succeeded_two_items():
@@ -256,6 +256,38 @@ def test_send_result_gives_up(monkeypatch):
     monkeypatch.delenv("AI_CALLBACK_HMAC_SECRET", raising=False)
     with httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(503))) as client:
         assert not send_result("https://b/cb", _result(), client, sleep=lambda s: None)
+
+
+def test_to_be_payload_shape():
+    from app.schemas import AnalyzedItem, ColorInfo, StyleScore
+    result = AnalyzeResult(
+        job_id="j1",
+        result_status="succeeded",
+        model_version="tagger+detector",
+        items=[
+            AnalyzedItem(
+                client_item_key="k0",
+                cutout_path="path/k0.png",
+                bbox=[0.1, 0.1, 0.5, 0.9],
+                category="top",
+                subcategory="tshirt",
+                colors=[ColorInfo(hex="#ffffff", ratio=1.0)],
+                pattern="solid",
+                style_scores=[StyleScore(style_id=1, score=0.8)],
+            )
+        ],
+    )
+    p = _to_be_payload(result, event_id="ev1", attempt=1, lease_token="tok")
+    assert p["status"] == "succeeded"
+    assert p["model_versions"] == {"model": "tagger+detector"}
+    assert p["event_id"] == "ev1"
+    assert p["attempt"] == 1
+    assert p["lease_token"] == "tok"
+    item = p["items"][0]
+    assert item["mask_object_key"] == "path/k0.png"
+    assert item["item_index"] == 0
+    assert item["attributes"]["color_hex"] == "#ffffff"
+    assert item["attributes"]["aesthetic_scores"] == {1: 0.8}
 
 
 @pytest.mark.parametrize("cls", ["vest", "sling_dress", "long_sleeved_outwear"])

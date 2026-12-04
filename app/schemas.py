@@ -69,6 +69,9 @@ class AnalyzeRequest(BaseModel):
         default=None,
         description="사용자가 직접 고른 대분류(신발·가방 등 직접 등록). 있으면 검출 없이 사진 전체를 한 벌로 본다",
     )
+    event_id: str | None = Field(default=None, description="BE가 전달하는 이벤트 ID. 콜백 페이로드에 그대로 포함한다")
+    attempt: int | None = Field(default=None, description="BE가 전달하는 재시도 횟수. 콜백 페이로드에 그대로 포함한다")
+    lease_token: str | None = Field(default=None, description="BE가 전달하는 임대 토큰. 콜백 페이로드에 그대로 포함한다")
 
 
 class AnalyzeAccepted(BaseModel):

@@ -14,7 +14,7 @@ def _item(id_, cat, sub, **aes):
         "feminine": 0.2,
         "street": 0.2,
         "minimal": 0.2,
-        "vintage_layered": 0.2,
+        "y2k_vintage": 0.2,
         "casual": 0.2,
     }
     return Item(id_, cat, sub, {**base, **aes} if aes is not None else None)
@@ -263,13 +263,13 @@ def test_swap_score_matches_recommend():
 
 # --- 레이어드 (이너 슬롯) ---
 
-def test_vintage_layered_adds_inner_slot():
+def test_y2k_vintage_adds_inner_slot():
     wardrobe = [
-        _item("t_hood", "top", "hoodie", vintage_layered=0.7),
-        _item("t_inner", "top", "inner_tshirt", vintage_layered=0.5),
+        _item("t_hood", "top", "hoodie", y2k_vintage=0.7),
+        _item("t_inner", "top", "inner_tshirt", y2k_vintage=0.5),
         _item("b_jeans", "bottom", "jeans"),
     ]
-    rec = recommend(wardrobe, Weather(temp_c=10), "vintage_layered")
+    rec = recommend(wardrobe, Weather(temp_c=10), "y2k_vintage")
     assert rec.outfits
     assert any("inner_top" in o.items for o in rec.outfits)
     assert all(o.items.get("inner_top") != o.items.get("top") for o in rec.outfits if "inner_top" in o.items)
@@ -277,11 +277,11 @@ def test_vintage_layered_adds_inner_slot():
 
 def test_no_inner_in_summer():
     wardrobe = [
-        _item("t_hood", "top", "hoodie", vintage_layered=0.7),
-        _item("t_inner", "top", "inner_tshirt", vintage_layered=0.5),
+        _item("t_hood", "top", "hoodie", y2k_vintage=0.7),
+        _item("t_inner", "top", "inner_tshirt", y2k_vintage=0.5),
         _item("b_jeans", "bottom", "jeans"),
     ]
-    rec = recommend(wardrobe, Weather(temp_c=30), "vintage_layered")
+    rec = recommend(wardrobe, Weather(temp_c=30), "y2k_vintage")
     assert all("inner_top" not in o.items for o in rec.outfits)
 
 
@@ -408,23 +408,23 @@ def test_swap_outer_skips_clashing_for_off_shoulder():
 
 
 LAYERED = [
-    Item("d", "dress", "long_dress", {"vintage_layered": 0.9}),
-    Item("i_tee", "top", "inner_tshirt", {"vintage_layered": 0.8}),
-    Item("t_knit", "top", "knit", {"vintage_layered": 0.9}),
-    Item("b_jeans", "bottom", "jeans", {"vintage_layered": 0.7}),
+    Item("d", "dress", "long_dress", {"y2k_vintage": 0.9}),
+    Item("i_tee", "top", "inner_tshirt", {"y2k_vintage": 0.8}),
+    Item("t_knit", "top", "knit", {"y2k_vintage": 0.9}),
+    Item("b_jeans", "bottom", "jeans", {"y2k_vintage": 0.7}),
 ]
 
 
 def test_swap_dress_with_inner_can_add_pants():
     """원피스 + 이너 코디도 원피스 코디라서 바지를 받쳐 입을 수 있다."""
-    res = swap(LAYERED, MILD, "vintage_layered", ["d", "i_tee"], "bottom")
+    res = swap(LAYERED, MILD, "y2k_vintage", ["d", "i_tee"], "bottom")
     assert [c.item_id for c in res.candidates] == ["b_jeans"]
 
 
 def test_swap_dress_top_slot_is_inner_only():
-    res = swap(LAYERED, MILD, "vintage_layered", ["d", "i_tee"], "top")
+    res = swap(LAYERED, MILD, "y2k_vintage", ["d", "i_tee"], "top")
     assert all(c.item_id != "t_knit" for c in res.candidates)
-    res = swap(LAYERED, MILD, "vintage_layered", ["d"], "top")
+    res = swap(LAYERED, MILD, "y2k_vintage", ["d"], "top")
     assert res.reasons == ["slot_not_in_outfit"]
 
 
@@ -566,3 +566,16 @@ def test_shorts_limited_not_banned_when_cold():
     only_shorts = [i for i in wardrobe if i.id != "b_sl"]
     assert all(o.items["bottom"] != "b_sl" for o in recommend(only_shorts, cold, "minimal").outfits)
     assert len(recommend(only_shorts, cold, "minimal").outfits) == 3
+
+
+def test_rain_avoids_long_dress():
+    """비 오는 날 롱원피스도 롱스커트처럼 감점한다(12/03). 빼지는 않아 추구미 점수가 같으면 다른 조합이 앞선다."""
+    wardrobe = _w(
+        Item("d_long", "dress", "long_dress", {"minimal": 0.5}, sleeve="long"),
+        Item("t1", "top", "knit", {"minimal": 0.5}),
+        Item("b1", "bottom", "slacks", {"minimal": 0.5}),
+    )
+    dry = recommend(wardrobe, Weather(temp_c=18, precip_type="none"), "minimal").outfits
+    wet = recommend(wardrobe, Weather(temp_c=18, precip_type="rain"), "minimal").outfits
+    score = lambda outs: next(o.score for o in outs if "dress" in o.items)
+    assert score(wet) < score(dry) and "dress" not in wet[0].items

@@ -1,0 +1,12 @@
+[
+  {"image": "top_tshirt_001.jpg",    "category": "top",      "subcategory": "tshirt"},
+  {"image": "top_blouse_002.jpg",    "category": "top",      "subcategory": "blouse"},
+  {"image": "top_knit_003.jpg",      "category": "top",      "subcategory": "knit"},
+  {"image": "top_hoodie_004.jpg",    "category": "top",      "subcategory": "hoodie"},
+  {"image": "bottom_jeans_005.jpg",  "category": "bottom",   "subcategory": "jeans"},
+  {"image": "bottom_slacks_006.jpg", "category": "bottom",   "subcategory": "slacks"},
+  {"image": "bottom_skirt_007.jpg",  "category": "bottom",   "subcategory": "mini_skirt"},
+  {"image": "dress_mini_008.jpg",    "category": "dress",    "subcategory": "mini_dress"},
+  {"image": "outer_jacket_009.jpg",  "category": "outerwear","subcategory": "jacket"},
+  {"image": "outer_coat_010.jpg",    "category": "outerwear","subcategory": "coat"}
+]

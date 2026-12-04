@@ -39,7 +39,7 @@ humid_hot: {humidity_ge: 80, temp_ge: 25, shift: -1}
 # 강수 형태가 none이 아니거나 강수확률이 prob_ge 이상이면, avoid 소분류 옷마다 날씨 점수에서 penalty를 뺀다
 rain:
   prob_ge: 60
-  avoid: [sandals, flats, heels, long_skirt]
+  avoid: [sandals, flats, heels, long_skirt, long_dress]  # long_dress: 밑단이 젖는 건 롱스커트와 같다(사용자 12/03)
   # 소재(material, 분석 결과의 숨은 속성)로도 피한다 (261125 Report 9-4 비 오는 날)
   avoid_materials: [suede, leather, linen]
   penalty: 0.3
@@ -92,5 +92,5 @@ diversity: {max_shared_core_items: 0}
 # max_temp_c: 이 온도 초과이면 레이어드 불필요 (여름 제외)
 layered:
   inner_subcategories: [inner_tshirt, sleeveless_inner]
-  aesthetic_keys: [vintage_layered]
+  aesthetic_keys: [y2k_vintage]
   max_temp_c: 23
