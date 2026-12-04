@@ -33,6 +33,10 @@ warmth: [thin, normal, warm]
 # 예/아니오 속성(off_shoulder, details)은 [예, 아니오] 문장 쌍의 확률로 판정한다.
 # min_prob 등 숫자는 모두 [숫자] 초안이다. T1 Flat Lay 사진과 K-Fashion으로 정확도를 재고 정한다.
 tagging:
+  # 소분류·속성(재질·무늬·소매·핏·오프숄더)·임베딩 모델. siglip | fashionclip. 추구미 점수는 항상 FashionCLIP
+  # siglip(Marqo-FashionSigLIP): K-Fashion 확인용 소분류 상위 3 0.88→0.92, 무늬 0.70→0.72, 재질 0.49→0.58 (261202-1700-02). 사용자 결정 12/04
+  # 판정 문장·min_prob은 FashionCLIP 기준으로 정한 값이라 SigLIP에서는 판정 비율이 낮아질 수 있다(재질 0.92→0.76)
+  encoder: siglip
   pattern:
     min_prob: 0.0  # 기존 동작 유지(항상 1위)
     prompts:

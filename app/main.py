@@ -65,6 +65,10 @@ async def lifespan(_app: FastAPI):
         try:
             detection.load_detector()
             _tagging.load_tagger()
+            if _tagging._load_configs()[2].get("encoder") == "siglip":
+                from app.pipeline import siglip
+
+                siglip.load()
         except Exception:
             log.exception("모델 미리 불러오기 실패: 첫 분석 요청에서 다시 시도한다")
     yield
@@ -320,7 +324,10 @@ def follow_outfit(req: FollowOutfitRequest) -> FollowOutfitResult:
     def _items(wardrobe):
         return [(w.item_id, w.category, w.embedding) for w in wardrobe if w.embedding]
 
-    result = match_outfit(_items(req.post_items), _items(req.wardrobe))
+    result = match_outfit(
+        _items(req.post_items), _items(req.wardrobe),
+        {w.item_id: w.pattern for w in req.post_items}, {w.item_id: w.pattern for w in req.wardrobe},
+    )
     return FollowOutfitResult(
         matches=[
             FollowItemMatch(
