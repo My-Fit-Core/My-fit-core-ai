@@ -210,6 +210,31 @@ class DailyRecommendResult(BaseModel):
     llm_tokens: int | None = Field(default=None, description="LLM 검수에 쓴 토큰 수(입력+출력)")
 
 
+class WardrobeGapsRequest(BaseModel):
+    """옷장 빈틈 분석(12/03). 추천과 같은 옷장 형식."""
+
+    main_style_id: int
+    sub_style_ids: list[int] = Field(default=[], max_length=2)
+    wardrobe: list[WardrobeItemInput]
+
+
+class WardrobeGap(BaseModel):
+    code: Literal["no_base", "few_items", "no_heavy_outer", "no_long_sleeve", "style_category_empty"]
+    message: str = Field(description="참고용 한국어 문구. 화면 문구는 프론트가 정한다")
+    category: str | None = None
+    categories: list[str] = []
+    style_id: int | None = Field(default=None, description="style_category_empty일 때 그 추구미")
+    count: int | None = None
+    combos_now: int | None = Field(default=None, description="few_items: 지금 상의×하의 + 원피스 조합 수")
+    combos_after: int | None = Field(default=None, description="few_items: 그 대분류를 1벌 더하면 조합 수")
+    below_c: float | None = Field(default=None, description="이 기온보다 추우면 추천이 어려움")
+    suggest: list[str] = Field(default=[], description="있으면 좋은 소분류")
+
+
+class WardrobeGapsResult(BaseModel):
+    gaps: list[WardrobeGap]
+
+
 class SwapRequest(RecommendRequest):
     outfit_item_ids: list[str] = Field(description="현재 코디 아이템 ID 목록")
     slot: str = Field(description="교체할 슬롯의 대분류 category")

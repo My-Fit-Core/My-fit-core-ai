@@ -94,3 +94,18 @@ layered:
   inner_subcategories: [inner_tshirt, sleeveless_inner]
   aesthetic_keys: [y2k_vintage]
   max_temp_c: 23
+
+# 옷장 빈틈 분석 (recommend/gaps.py, POST /v1/wardrobe/gaps, 12/03). 추천과 같은 규칙으로 "무엇이 없어서 추천이 막히는지"를 알려 준다
+gaps:
+  min_count: {top: 3, bottom: 2}   # 이보다 적으면 "몇 벌 더" 안내 [숫자]
+  style_score_min: 0.5             # 이 점수 이상이면 그 추구미 옷으로 센다 [숫자]
+  # 추구미별 대표 아이템(소분류). 그 추구미 옷이 상의·하의에 하나도 없으면 여기서 옷장에 없는 것을 추천한다
+  # 초안 그대로 사용자 승인(12/04). 패션 감각으로 고칠 때는 여기만 바꾼다
+  style_key_items:
+    minimal: [knit, shirt, slacks, coat]
+    casual: [sweatshirt, hoodie, jeans, sneakers]
+    feminine: [blouse, cardigan, mini_skirt, long_dress]
+    street: [hoodie, tshirt, jeans, jacket]
+    y2k_vintage: [cardigan, knit, mini_skirt, jeans]
+    office_classic: [shirt, blouse, slacks, blazer]
+    bohemian: [blouse, long_skirt, long_dress, cardigan]

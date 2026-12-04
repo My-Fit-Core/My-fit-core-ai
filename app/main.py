@@ -43,8 +43,12 @@ from app.schemas import (
     DailyRecommendRequest,
     DailyRecommendResult,
     StyleSets,
+    WardrobeGap,
+    WardrobeGapsRequest,
+    WardrobeGapsResult,
 )
 from recommend.comment import generate_comment
+from recommend.gaps import analyze as _analyze_gaps
 from recommend.review import review as _llm_review
 from recommend.scoring import Item
 from recommend.scoring import Weather as ScoringWeather
@@ -198,6 +202,22 @@ def recommend(req: RecommendRequest) -> RecommendResult:
         sets=[OutfitSetOutput(item_ids=list(o.items.values()), score=o.score) for o in result.outfits],
         reasons=result.reasons,
     )
+
+
+@app.post(
+    f"/{API_VERSION}/wardrobe/gaps",
+    response_model=WardrobeGapsResult,
+    dependencies=[Depends(require_secret)],
+)
+def wardrobe_gaps(req: WardrobeGapsRequest) -> WardrobeGapsResult:
+    """옷장 빈틈 분석: 무엇이 없어서 코디·추천이 막히는지(모델·LLM 없음, recommend/gaps.py)."""
+    style_ids = [req.main_style_id, *req.sub_style_ids]
+    key_to_id = {_style_key(i): i for i in style_ids}
+    gaps = _analyze_gaps(_to_scoring_items(req.wardrobe), list(key_to_id))
+    return WardrobeGapsResult(gaps=[
+        WardrobeGap(**{k: v for k, v in g.items() if k != "style"}, style_id=key_to_id.get(g.get("style")))
+        for g in gaps
+    ])
 
 
 # 1차(규칙)가 추구미마다 고르는 후보 수. 2차 LLM 검수가 이 중 3개를 고른다(12/02 결정)
