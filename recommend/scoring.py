@@ -47,6 +47,8 @@ class Item:
     material: str | None = None
     off_shoulder: bool | None = None
     fit: str | None = None  # oversized / regular / slim
+    rating: float | None = None   # OOTD 평균 별점 1–5
+    wear_count: int | None = None  # 총 착용 횟수
 
 
 @dataclass(frozen=True)

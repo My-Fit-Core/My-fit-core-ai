@@ -174,6 +174,8 @@ def _to_scoring_items(wardrobe: list) -> list[Item]:
             material=w.material,
             off_shoulder=w.off_shoulder,
             fit=w.fit,
+            rating=w.rating,
+            wear_count=w.wear_count,
         )
         for w in wardrobe
     ]
