@@ -33,10 +33,8 @@ try:
 except ImportError:
     pass
 
-# categories.yaml 대분류와 다른 폴더 이름 매핑 (hat은 accessory의 소분류)
-FOLDER_ALIASES: dict[str, str] = {
-    "hat": "accessory",
-}
+# categories.yaml 대분류와 다른 폴더 이름 매핑
+FOLDER_ALIASES: dict[str, str] = {}
 
 
 def _mask_from_image(image: Image.Image) -> np.ndarray:
