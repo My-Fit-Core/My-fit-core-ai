@@ -225,7 +225,7 @@ def _known_items(wardrobe: list[Item], cfg: dict, reasons: list[str]) -> list[It
     items = [
         i for i in wardrobe
         if i.subcategory in known.get(i.category, [])
-        or (i.category in cfg["optional_slots"] and i.category in known)
+        or (not i.subcategory and i.category in cfg["optional_slots"] and i.category in known)
     ]
     if len(items) < len(wardrobe):
         reasons.append("skipped_unknown_subcategory")

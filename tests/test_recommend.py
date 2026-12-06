@@ -579,3 +579,16 @@ def test_rain_avoids_long_dress():
     wet = recommend(wardrobe, Weather(temp_c=18, precip_type="rain"), "minimal").outfits
     score = lambda outs: next(o.score for o in outs if "dress" in o.items)
     assert score(wet) < score(dry) and "dress" not in wet[0].items
+
+
+def test_optional_slot_accepts_missing_but_not_unknown_subcategory():
+    """선택 슬롯은 소분류가 비어 있으면 받고(모자 종류 미선택), 모르는 소분류는 지금처럼 뺀다."""
+    w = _w(
+        Item("t1", "top", "knit", {"minimal": 0.5}),
+        Item("b1", "bottom", "slacks", {"minimal": 0.5}),
+        Item("h1", "hat", "", {"minimal": 0.9}),
+        Item("s1", "shoes", "rainboots", {"minimal": 0.9}),
+    )
+    rec = recommend(w, MILD, "minimal")
+    assert rec.outfits[0].items.get("hat") == "h1" and "shoes" not in rec.outfits[0].items
+    assert "skipped_unknown_subcategory" in rec.reasons
