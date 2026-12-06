@@ -126,10 +126,19 @@ class _Scorer:
         self.core_slots = {s for b in cfg["bases"] for s in b} | {cfg["outer_slot"]}
         self.inner_subs = set(cfg.get("layered", {}).get("inner_subcategories", []))
 
+    def _user_pref(self, i: Item) -> float:
+        """별점·착용 횟수 기반 보정 배수 (0.9–1.15). 없으면 1.0."""
+        factor = 1.0
+        if i.rating is not None:
+            factor *= 0.9 + (i.rating - 1) * 0.05  # 1점→0.90, 3점→1.00, 5점→1.10
+        if i.wear_count is not None:
+            factor *= min(1.0 + i.wear_count * 0.01, 1.05)  # 최대 +5%
+        return factor
+
     def aes(self, i: Item) -> float | None:
         if i.aesthetic_scores is None:
             return None
-        return i.aesthetic_scores.get(self.key, 0.0)
+        return i.aesthetic_scores.get(self.key, 0.0) * self._user_pref(i)
 
     def rain_penalty(self, i: Item) -> float:
         rain = self.cfg["rain"]
