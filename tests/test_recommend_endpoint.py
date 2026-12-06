@@ -170,3 +170,18 @@ def test_wardrobe_gaps_endpoint():
     assert "few_items" in codes and "no_heavy_outer" in codes
     style_gap = next(g for g in body["gaps"] if g["code"] == "style_category_empty")
     assert style_gap["style_id"] == 6 and style_gap["suggest"]
+
+
+def test_hat_old_and_new_format_both_accepted():
+    """모자 대분류(12/06): 새 형식 hat/beanie, 예전 형식 accessory/hat, 소분류 모름(hat/None) 모두 받는다."""
+    from app.main import _to_scoring_items
+    from app.schemas import WardrobeItemInput
+
+    items = _to_scoring_items([
+        WardrobeItemInput(item_id="h1", category="hat", subcategory="beanie"),
+        WardrobeItemInput(item_id="h2", category="accessory", subcategory="hat"),
+        WardrobeItemInput(item_id="h3", category="hat"),
+    ])
+    assert [(i.category, i.subcategory) for i in items] == [("hat", "beanie"), ("hat", ""), ("hat", "")]
+    res = client.post("/v1/recommend", json=_req([_TOP, _BOTTOM, {"item_id": "h3", "category": "hat"}]))
+    assert res.status_code == 200 and "h3" in res.json()["sets"][0]["item_ids"]

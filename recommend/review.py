@@ -27,6 +27,7 @@ SUB_KO = {
     "jeans": "청바지", "slacks": "슬랙스", "shorts": "반바지", "mini_skirt": "미니스커트",
     "midi_skirt": "미디스커트", "long_skirt": "롱스커트", "mini_dress": "미니원피스", "long_dress": "롱원피스",
     "jacket": "재킷", "blazer": "블레이저", "coat": "코트", "cardigan": "가디건", "padding": "패딩",
+    "baseball_cap": "볼캡", "bucket_hat": "버킷햇", "beanie": "비니", "beret": "베레모", "wide_brim_hat": "챙 넓은 모자",
     "sneakers": "운동화", "flats": "플랫슈즈", "loafers": "로퍼", "heels": "힐", "boots": "부츠", "sandals": "샌들",
 }
 STYLE_KO = {

@@ -156,12 +156,18 @@ def _style_key(style_id: int) -> str:
     return _STYLE_KEYS.get(style_id, str(style_id))
 
 
+def _category(w) -> tuple[str, str]:
+    """12/06 전 형식(accessory/hat)으로 온 모자는 hat 대분류로 본다."""
+    if w.category == "accessory" and w.subcategory == "hat":
+        return "hat", ""
+    return w.category, w.subcategory or ""
+
+
 def _to_scoring_items(wardrobe: list) -> list[Item]:
     return [
         Item(
             w.item_id,
-            w.category,
-            w.subcategory or "",
+            *_category(w),
             {_style_key(s.style_id): s.score for s in w.style_scores} or None,
             sleeve=w.sleeve,
             warmth=w.warmth,

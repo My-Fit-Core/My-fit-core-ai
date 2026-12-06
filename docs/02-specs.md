@@ -134,7 +134,7 @@ v1 요약
 - 카테고리 체계: 대분류 `category`와 소분류 `subcategory` 두 필드(10/12 회의 안건 7). 백엔드 ERD enum과 반드시 동일하게 유지. 목록은 `configs/categories.yaml`에 둔다(현재 `category-taxonomy.md` 안 A 초안, 확정 아님).
   - 대분류 6종(백엔드 제안, 안건 7): `outerwear`, `top`, `bottom`, `shoes`, `bag`, `accessory`
   - 원피스(`dress`)를 대분류에 추가해 7종(11/25 안건 2-1 결정).
-  - 소분류 목록: 안건 초안 그대로 확정(11/25 안건 2-2), `configs/categories.yaml`. 이후 #115에서 이너 소분류가 추가돼 백엔드·프론트 공유 필요.
+  - 소분류 목록: 안건 초안 그대로 확정(11/25 안건 2-2), `configs/categories.yaml`. 이후 #115에서 이너 소분류가 추가돼 백엔드·프론트 공유 필요. 12/06 모자를 대분류 `hat`(baseball_cap, bucket_hat, beanie, beret, wide_brim_hat)으로 옮겼다(백엔드 분류표 대분류 8종·소분류 36종). 백엔드 목록에 없는 AI 소분류: 이너 2종(#115), midi_skirt(11/27)
   - MVP 자동 검출은 의류(`top`, `bottom`, `outerwear`, `dress`)만(11/25 안건 2-4 A). 신발·가방·액세서리는 사용자가 카테고리를 골라 등록한다.
 - 주 타겟이 1020대 여성이므로 원피스, 스커트 세부, 가방·액세서리를 세분화한다.
 

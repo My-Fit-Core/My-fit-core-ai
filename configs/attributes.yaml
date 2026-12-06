@@ -140,3 +140,9 @@ tagging:
       coat: ["a long coat", "a wool overcoat or trench coat"]
       cardigan: ["a knit cardigan that opens in the front", "a button-front cardigan"]
       padding: ["a puffy padded down jacket", "a quilted puffer jacket"]
+      # 모자(12/06 대분류). 생김새로 구분
+      baseball_cap: ["a baseball cap with a curved front brim", "a sporty ball cap"]
+      bucket_hat: ["a bucket hat with a short downward sloping brim all around", "a fabric bucket hat"]
+      beanie: ["a knit beanie hat without a brim", "a soft knitted winter beanie"]
+      beret: ["a round flat beret", "a soft wool beret"]
+      wide_brim_hat: ["a sun hat with a wide brim", "a wide-brimmed straw or felt hat"]
