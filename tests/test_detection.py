@@ -77,6 +77,7 @@ def test_fashionpedia_to_category_mapping():
     from app.pipeline.detection import FASHIONPEDIA_TO_CATEGORY, _FASHIONPEDIA_LABELS
     assert FASHIONPEDIA_TO_CATEGORY["shoe"] == "shoes"
     assert FASHIONPEDIA_TO_CATEGORY["bag, wallet"] == "bag"
+    assert FASHIONPEDIA_TO_CATEGORY["hat"] == "hat"
     # 나머지는 "accessory"로 가야 함
     others = _FASHIONPEDIA_LABELS - set(FASHIONPEDIA_TO_CATEGORY)
     assert all(FASHIONPEDIA_TO_CATEGORY.get(l, "accessory") == "accessory" for l in others)

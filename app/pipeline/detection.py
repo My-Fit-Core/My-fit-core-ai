@@ -92,6 +92,7 @@ _ACCESSORY_CONF = 0.5
 FASHIONPEDIA_TO_CATEGORY: dict[str, str] = {
     "shoe": "shoes",
     "bag, wallet": "bag",
+    "hat": "hat",  # 모자는 대분류(12/06)
 }
 _FASHIONPEDIA_LABELS = {
     "glasses", "hat", "headband, head covering, hair accessory",

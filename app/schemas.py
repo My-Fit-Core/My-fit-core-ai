@@ -153,7 +153,7 @@ class WardrobeItemInput(BaseModel):
     """백엔드가 저장해 둔 분석 결과 + 사용자 설정을 옷마다 담아 보낸다."""
 
     item_id: str
-    category: str = Field(description="top / bottom / dress / outerwear / shoes / bag / accessory")
+    category: str = Field(description="top / bottom / dress / outerwear / shoes / bag / hat / accessory (모자는 12/06부터 hat 대분류)")
     subcategory: str | None = None
     style_scores: list[StyleScore] = []
     fit: Literal["oversized", "regular", "slim"] | None = None

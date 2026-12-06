@@ -219,9 +219,14 @@ def _rule_filter(sc: "_Scorer", options: list, outfit_of, reasons: list[str]) ->
 
 
 def _known_items(wardrobe: list[Item], cfg: dict, reasons: list[str]) -> list[Item]:
-    """설정에 없는 카테고리·소분류 옷은 뺀다."""
+    """설정에 없는 카테고리·소분류 옷은 뺀다. 선택 슬롯(신발·가방·모자·액세서리)은 소분류를 몰라도 받는다
+    (예: 사용자가 모자 세부 종류를 아직 안 고름)."""
     known = cfg["categories"]
-    items = [i for i in wardrobe if i.subcategory in known.get(i.category, [])]
+    items = [
+        i for i in wardrobe
+        if i.subcategory in known.get(i.category, [])
+        or (not i.subcategory and i.category in cfg["optional_slots"] and i.category in known)
+    ]
     if len(items) < len(wardrobe):
         reasons.append("skipped_unknown_subcategory")
     return items

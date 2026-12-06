@@ -12,7 +12,7 @@ dress_layer_bottoms: [jeans, slacks]
 outer_slot: outerwear
 outer_required_below_c: 12
 # 있으면 붙이는 슬롯 (슬롯마다 추구미 점수가 가장 높은 1개)
-optional_slots: [shoes, bag, accessory]
+optional_slots: [shoes, bag, hat, accessory]
 
 # 소분류별 따뜻함 0(가장 시원)~3(가장 따뜻). 코디 따뜻함 = 뼈대 + 아우터의 합
 warmth:

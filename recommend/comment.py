@@ -26,6 +26,7 @@ _CATEGORY_KO = {
     "outerwear": "아우터",
     "shoes": "신발",
     "bag": "가방",
+    "hat": "모자",
     "accessory": "액세서리",
 }
 
