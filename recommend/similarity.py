@@ -80,11 +80,12 @@ def match_outfit(
             matches.append(MatchedItem(post_id, None, 0.0))
             continue
         # 무늬가 같으면 가산점: 고를 때도, 보여 주는 similarity·매칭률에도 더한다(사용자 12/06)
+        # 1로 자르기 전 값으로 골라, 1을 넘는 후보가 여럿이어도 더 비슷한 옷을 고른다
         best_id, best_sim = max(
-            ((wid, min(_cosine(post_emb, wemb) + bonus(post_id, wid), 1.0)) for wid, wemb in candidates),
+            ((wid, _cosine(post_emb, wemb) + bonus(post_id, wid)) for wid, wemb in candidates),
             key=lambda x: x[1],
         )
-        matches.append(MatchedItem(post_id, best_id, best_sim))
+        matches.append(MatchedItem(post_id, best_id, min(best_sim, 1.0)))
 
     if not matches:
         return MatchResult([], 0.0)

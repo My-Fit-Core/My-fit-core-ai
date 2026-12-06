@@ -53,3 +53,13 @@ def test_different_embedding_dims_not_compared():
 
     res = match_outfit([("p1", "top", [1.0] * 4)], [("w1", "top", [1.0] * 3)])
     assert res.matches[0].similarity == 0.0
+
+
+def test_pattern_bonus_over_one_still_picks_closer():
+    """가산점으로 둘 다 1을 넘어도 코사인이 더 큰 옷을 고른다."""
+    from recommend.similarity import match_outfit
+
+    post = [("p1", "top", [1.0, 0.0])]
+    wardrobe = [("w_96", "top", [0.96, 0.28]), ("w_99", "top", [0.99, 0.141])]
+    res = match_outfit(post, wardrobe, {"p1": "check"}, {"w_96": "check", "w_99": "check"})
+    assert res.matches[0].wardrobe_item_id == "w_99" and res.matches[0].similarity == 1.0
