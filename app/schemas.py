@@ -167,6 +167,8 @@ class WardrobeItemInput(BaseModel):
     colors: list[ColorInfo] = []
     pattern: str | None = None
     embedding: list[float] | None = None
+    rating: float | None = Field(default=None, ge=1, le=5, description="OOTD 평균 별점 1~5. 없으면 미반영")
+    wear_count: int | None = Field(default=None, ge=0, description="총 착용 횟수. 없으면 미반영")
 
 
 class RecommendRequest(BaseModel):
