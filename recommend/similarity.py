@@ -20,7 +20,7 @@ from dataclasses import dataclass
 #   cosine ≤ _LOW → 0 %, cosine ≥ _HIGH → 100 %, 그 사이 선형 보간.
 _LOW = 0.30
 _HIGH = 0.95
-# 두 옷의 무늬(pattern)를 둘 다 알고 같으면 고를 때 코사인에 더한다(similarity·매칭률은 원래 코사인) [숫자]
+# 두 옷의 무늬(pattern)를 둘 다 알고 같으면 코사인에 더한다. 고를 때와 similarity·매칭률 모두(사용자 12/06, 1을 넘지 않음) [숫자]
 PATTERN_BONUS = 0.05
 
 
@@ -79,10 +79,10 @@ def match_outfit(
         if not candidates:
             matches.append(MatchedItem(post_id, None, 0.0))
             continue
-        # 고를 때만 무늬 가산점을 더하고, similarity·매칭률은 원래 코사인 값으로 낸다
+        # 무늬가 같으면 가산점: 고를 때도, 보여 주는 similarity·매칭률에도 더한다(사용자 12/06)
         best_id, best_sim = max(
-            ((wid, _cosine(post_emb, wemb)) for wid, wemb in candidates),
-            key=lambda x: x[1] + bonus(post_id, x[0]),
+            ((wid, min(_cosine(post_emb, wemb) + bonus(post_id, wid), 1.0)) for wid, wemb in candidates),
+            key=lambda x: x[1],
         )
         matches.append(MatchedItem(post_id, best_id, best_sim))
 

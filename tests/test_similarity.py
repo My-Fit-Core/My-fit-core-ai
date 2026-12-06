@@ -45,7 +45,7 @@ def test_same_pattern_breaks_near_tie():
     assert match_outfit(post, wardrobe).matches[0].wardrobe_item_id == "w_solid"
     res = match_outfit(post, wardrobe, {"p1": "check"}, {"w_solid": "solid", "w_check": "check"})
     assert res.matches[0].wardrobe_item_id == "w_check"
-    assert abs(res.matches[0].similarity - 0.98) < 1e-3  # 가산점은 고를 때만
+    assert abs(res.matches[0].similarity - 1.0) < 1e-3  # 0.98 + 0.05, 1을 넘지 않음
 
 
 def test_different_embedding_dims_not_compared():
