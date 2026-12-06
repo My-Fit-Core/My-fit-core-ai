@@ -2,6 +2,9 @@
   "_note": "API v1 예시 (issue #114). 스키마 정의는 app/schemas.py. tests/test_schemas.py가 이 파일이 스키마와 맞는지 확인한다.",
   "analyze_request": {
     "job_id": "8f1c2a7e-0000-4000-8000-000000000001",
+    "event_id": "evt_abc123",
+    "attempt": 1,
+    "lease_token": "lease_xyz789",
     "image_url": "https://storage.example.com/raw/u1/photo.jpg?token=...",
     "callback_url": "https://backend.example.com/api/ai/analyze-callback",
     "items": [
