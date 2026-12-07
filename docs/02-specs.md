@@ -67,6 +67,8 @@ v1 요약
 - 결과 상태 `result_status`: `succeeded` / `partial_failed` / `failed`(아래 v1 합의 사항).
 - `POST /v1/recommend`, `/v1/recommend/swap`: `{weather, main_style_id, sub_style_ids, wardrobe[...]}`. 옷장 아이템에는 분석 결과(소분류·스타일 점수·숨은 속성)와 사용자가 고른 `warmth`(선택)를 담는다.
 - 값 목록(카테고리·패턴·소재·디테일)은 문자열로 주고받는다. enum으로 받을지는 백엔드 확인 대기.
+- 일일 추천 요청은 강수 종류를 `weather.precipitation_type`에 담는다. 옷의 `warmth`에는 `thin`, `normal`, `warm`, null을 쓸 수 있다. 이 필드는 생략할 수 있다. 각 추천 세트는 `item_ids`와 `score`를 반환한다.
+- 따라입기는 항목별 `similarity`(0~1)와 전체 `rate`(0~100)를 반환한다. [실행 가능한 요청과 응답](api-v1-examples.json)의 따라입기 예시는 계산 확인용 두 성분을 사용한다. 실제 신규 의류는 같은 모델의 768차원 특징값을 사용한다.
 
 ### v1 합의 사항 (10/12 회의, 스키마 반영은 T6)
 

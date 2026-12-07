@@ -51,7 +51,8 @@ def test_same_pattern_breaks_near_tie():
 def test_different_embedding_dims_not_compared():
     from recommend.similarity import match_outfit
 
-    res = match_outfit([("p1", "top", [1.0] * 4)], [("w1", "top", [1.0] * 3)])
+    res = match_outfit([("p1", "top", [1.0] * 4)], [("w1", "top", [1.0] * 3)], {"p1": "check"}, {"w1": "check"})
+    assert res.matches[0].wardrobe_item_id is None
     assert res.matches[0].similarity == 0.0
 
 

@@ -75,7 +75,7 @@ def match_outfit(
 
     matches: list[MatchedItem] = []
     for post_id, cat, post_emb in post_items:
-        candidates = by_cat.get(cat, [])
+        candidates = [(wid, emb) for wid, emb in by_cat.get(cat, []) if len(emb) == len(post_emb)]
         if not candidates:
             matches.append(MatchedItem(post_id, None, 0.0))
             continue
@@ -85,7 +85,7 @@ def match_outfit(
             ((wid, _cosine(post_emb, wemb) + bonus(post_id, wid)) for wid, wemb in candidates),
             key=lambda x: x[1],
         )
-        matches.append(MatchedItem(post_id, best_id, min(best_sim, 1.0)))
+        matches.append(MatchedItem(post_id, best_id, max(0.0, min(best_sim, 1.0))))
 
     if not matches:
         return MatchResult([], 0.0)

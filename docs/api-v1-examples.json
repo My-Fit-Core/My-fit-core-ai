@@ -80,11 +80,24 @@
   "recommend_daily_request": {
     "weather": {"temperature": 8.5, "feels_like": 6.0, "precipitation_type": "none", "humidity": 45, "wind_speed": 3.2, "precipitation_prob": 10},
     "style_ids": [3],
-    "wardrobe": "recommend_request.wardrobe와 같은 형식(아래 테스트는 그 목록을 넣어 보낸다)"
+    "wardrobe": [
+      {"item_id": "i1", "category": "top", "subcategory": "knit", "style_scores": [{"style_id": 3, "score": 0.82}, {"style_id": 5, "score": 0.41}], "fit": "oversized", "off_shoulder": true, "sleeve": "long", "material": "knit", "warmth": "warm"},
+      {"item_id": "i2", "category": "bottom", "subcategory": "long_skirt", "style_scores": [{"style_id": 3, "score": 0.66}]},
+      {"item_id": "i3", "category": "outerwear", "subcategory": "coat", "style_scores": [{"style_id": 3, "score": 0.40}], "fit": "oversized", "material": "fur"},
+      {"item_id": "i4", "category": "shoes", "subcategory": "boots", "material": "suede"}
+    ]
   },
   "recommend_daily_result": {
     "results": [{"style_id": 3, "sets": [{"item_ids": ["i1", "i2", "i3", "i4"], "score": 0.71}], "reasons": ["fewer_than_requested"]}],
     "review": "applied",
     "llm_tokens": 582
+  },
+  "follow_request": {
+    "post_items": [{"item_id": "post_001", "category": "top", "embedding": [1.0, 0.0]}],
+    "wardrobe": [{"item_id": "my_001", "category": "top", "embedding": [0.8, 0.6]}]
+  },
+  "follow_result": {
+    "matches": [{"post_item_id": "post_001", "wardrobe_item_id": "my_001", "similarity": 0.8}],
+    "rate": 76.9
   }
 }
