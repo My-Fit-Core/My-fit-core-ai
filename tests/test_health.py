@@ -88,7 +88,23 @@ def test_recommend_daily_v1_example(monkeypatch):
         (Path(__file__).resolve().parents[1] / "docs/api-v1-examples.json").read_text(encoding="utf-8")
     )
     DailyRecommendResult(**examples["recommend_daily_result"])
-    req = {**examples["recommend_daily_request"], "wardrobe": examples["recommend_request"]["wardrobe"]}
+    req = examples["recommend_daily_request"]
     res = client.post("/v1/recommend/daily", json=req)
     assert res.status_code == 200, res.text
     assert res.json()["review"] == "skipped"
+
+def test_follow_documented_response_and_negative_similarity():
+    import json
+    from pathlib import Path
+
+    examples = json.loads((Path(__file__).resolve().parents[1] / "docs/api-v1-examples.json").read_text(encoding="utf-8"))
+    req = examples["follow_request"]
+    response = client.post("/v1/follow", json=req)
+    assert response.status_code == 200
+    assert response.json() == examples["follow_result"]
+
+    req["wardrobe"][0]["embedding"] = [-1.0, 0.0]
+    response = client.post("/v1/follow", json=req)
+    assert response.status_code == 200
+    assert response.json()["matches"][0]["similarity"] == 0.0
+    assert response.json()["rate"] == 0.0

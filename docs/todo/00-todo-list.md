@@ -7,6 +7,7 @@
 
 | 상태 | 작업 | 이슈 | 관련 기능 | 파일 | 완료 Report |
 | --- | --- | --- | --- | --- | --- |
+| 완료 | 일일 추천과 따라입기 예시 검증 | #194 | F-402·일일 추천 | [작업](validated-integration-examples.md) | [시험 기록](../reports/261207-1028-01-validated-integration-examples.md) |
 | 완료 | 레포 초기 세팅 | — | — | — | `261009-1840-01-repo-initial-setup.md` |
 | 진행중 | 회의 확정 사항 정리 (추구미·카테고리·지연시간·추천 위치 등) | — | 전체 | `meeting-decisions-1013.md` | |
 | 진행중 | 백엔드 API 계약 v1 — 스키마 v1 머지(#116), 백엔드 확인 대기 | #98 | F-201~203 | `api-contract-v1.md` | `261126-0230-01-api-schema-v1.md` |
