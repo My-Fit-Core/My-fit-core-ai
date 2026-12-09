@@ -323,3 +323,11 @@ def test_style_calibration_shifts_only_that_style(fake_texts):
            "styles": [{"style_id": 1, "key": "k1", "prompts": ["a"]}, {"style_id": 2, "key": "k2", "prompts": ["b"]}]}
     s1, s2 = (x["score"] for x in _style_scores(_Scorer(img, 1.0), cfg))  # 포화하지 않게 작은 scale
     assert s1 < s2
+
+
+def test_warm_up_tags_every_category(monkeypatch):
+    """warm_up은 대분류마다 한 번씩 태깅해 문장 임베딩을 채운다."""
+    seen = []
+    monkeypatch.setattr(tagging, "tag_item", lambda img, bbox, mask, category=None: seen.append(category))
+    tagging.warm_up()
+    assert seen == list(tagging._load_configs()[1])

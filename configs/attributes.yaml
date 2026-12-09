@@ -50,7 +50,7 @@ tagging:
       other: "a clothing item with an unusual or unidentifiable pattern"
   fit:
     categories: [top, bottom, outerwear, dress]  # 신발·가방·액세서리는 판정하지 않는다
-    min_prob: 0.5
+    min_prob: 0.5  # 12/09 SigLIP 확인: 판정 비율 0.92(다듬기용)·0.88(확인용), 그대로
     prompts:  # 대분류마다 문장을 따로 둔다(하의 핏은 다리 폭으로 본다)
       top:
         oversized: "an oversized loose-fitting top with dropped shoulders"
@@ -86,7 +86,9 @@ tagging:
       short: "a short-sleeved clothing item"
       long: "a long-sleeved clothing item"
   material:
-    min_prob: 0.4
+    # 12/09: SigLIP으로 바뀐 뒤 0.4에서 판정 비율이 0.76까지 떨어져 0.3으로 낮춤. K-Fashion 다듬기용(seed42) 판정 비율 0.95·정확도 0.562,
+    # 확인용 0.94·0.549(FashionCLIP 0.4 때 0.92·0.494). 기준: 판정 비율 0.9 이상에서 다듬기용 정확도 최대 [숫자]
+    min_prob: 0.3
     prompts:
       denim: "a denim clothing item"
       knit: "a knitted clothing item"

@@ -274,3 +274,15 @@ def tag_item(
         model_version=embedding_model(),
         **attrs,
     )
+
+
+def warm_up() -> None:
+    """서버 시작 때 대분류마다 한 번씩 태깅해 판정 문장 임베딩을 미리 계산해 둔다(첫 요청이 기다리지 않게, 12/09).
+
+    문장 임베딩은 _text_feats·siglip.text_feats에 캐시된다. GPU에서 1초 안쪽, CPU에서 수 초.
+    """
+    img = Image.new("RGB", (64, 64), (200, 200, 200))
+    mask = np.ones((64, 64), dtype=bool)
+    for category in _load_configs()[1]:
+        tag_item(img, (0.0, 0.0, 64.0, 64.0), mask, category=category)
+
