@@ -27,6 +27,7 @@ class ErrorCode(str, Enum):
     # 재시도해도 같은 결과 (이미지 규격 위반 포함)
     NO_GARMENT_DETECTED = "NO_GARMENT_DETECTED"
     ANALYSIS_FAILED = "ANALYSIS_FAILED"
+    GARMENTS_OVERLAP = "GARMENTS_OVERLAP"  # 옷이 서로 가려 사진을 거절함. 새 사진이 필요하다
 
 
 class ErrorDetail(BaseModel):
@@ -58,6 +59,9 @@ class UploadTarget(BaseModel):
 
 class AnalyzeRequest(BaseModel):
     job_id: str
+    event_id: str | None = Field(default=None, description="BE가 콜백에 그대로 돌려받을 이벤트 ID (#168)")
+    attempt: int | None = Field(default=None, description="재시도 횟수. 콜백에 그대로 포함 (#168)")
+    lease_token: str | None = Field(default=None, description="작업 임대 토큰. 콜백에 그대로 포함 (#168)")
     image_url: str = Field(description="원본 이미지 signed URL")
     callback_url: str = Field(description="결과를 POST할 URL (HMAC 서명 헤더 포함)")
     items: list[UploadTarget] = Field(
@@ -117,8 +121,22 @@ class AnalyzedItem(BaseModel):
         description="정확도가 확인된 디테일만 채운다. 빈 목록은 '없음'이 아니라 '확인된 것 없음'",
     )
     embedding: list[float] | None = Field(
-        default=None, description="FashionCLIP 이미지 임베딩 (512차원, L2 정규화)"
+        default=None, description="옷 이미지 임베딩, L2 정규화. embedding_model이 만든 값(12/04부터 marqo-fashion-siglip 768차원, 그 전 fashion-clip-vitb32 512차원)"
     )
+
+
+class GarmentOverlap(BaseModel):
+    """겹침으로 거절한 사진에서 겹침에 관련된 옷 한 벌 (GARMENTS_OVERLAP)."""
+
+    index: int = Field(description="이 사진에서 검출한 옷의 순서(신뢰도 높은 순, 0부터). overlapped_by가 이 값을 가리킨다")
+    bbox: list[float] = Field(
+        description="회전 보정된 이미지 기준 정규화 좌표 [x_min, y_min, x_max, y_max], 0~1",
+        min_length=4,
+        max_length=4,
+    )
+    category: str | None = Field(default=None, description="검출기 클래스로 정한 대분류. 모르면 null")
+    occluded_ratio: float = Field(ge=0, le=1, description="다른 옷에 가려진 면적 / 이 옷의 추정 실루엣 면적")
+    overlapped_by: list[int] = Field(default=[], description="이 옷을 가린 옷의 index 목록")
 
 
 class AnalyzeResult(BaseModel):
@@ -132,6 +150,9 @@ class AnalyzeResult(BaseModel):
     )
     items: list[AnalyzedItem] = []
     errors: list[ErrorDetail] = []
+    overlaps: list[GarmentOverlap] = Field(
+        default=[], description="GARMENTS_OVERLAP으로 거절했을 때만 채운다. 겹침에 관련된 옷 목록"
+    )
 
 
 # ── 추천 (동기) ──────────────────────────────────────────────────────────────
@@ -150,7 +171,7 @@ class WardrobeItemInput(BaseModel):
     """백엔드가 저장해 둔 분석 결과 + 사용자 설정을 옷마다 담아 보낸다."""
 
     item_id: str
-    category: str = Field(description="top / bottom / dress / outerwear / shoes / bag / accessory")
+    category: str = Field(description="top / bottom / dress / outerwear / shoes / bag / hat / accessory (모자는 12/06부터 hat 대분류)")
     subcategory: str | None = None
     style_scores: list[StyleScore] = []
     fit: Literal["oversized", "regular", "slim"] | None = None
@@ -164,6 +185,8 @@ class WardrobeItemInput(BaseModel):
     colors: list[ColorInfo] = []
     pattern: str | None = None
     embedding: list[float] | None = None
+    rating: float | None = Field(default=None, ge=1, le=5, description="OOTD 평균 별점 1~5. 없으면 미반영")
+    wear_count: int | None = Field(default=None, ge=0, description="총 착용 횟수. 없으면 미반영")
 
 
 class RecommendRequest(BaseModel):
@@ -206,6 +229,53 @@ class RecommendResult(BaseModel):
     )
 
 
+class DailyRecommendRequest(BaseModel):
+    """하루 추천(새벽 미리 계산용, 12/02). 추구미 여러 개를 한 번에 받아 추구미별로 세트를 돌려준다."""
+
+    weather: WeatherInput
+    style_ids: list[int] = Field(min_length=1, max_length=3, description="추천할 추구미 style_id (사용자가 고른 것)")
+    wardrobe: list[WardrobeItemInput]
+
+
+class StyleSets(BaseModel):
+    style_id: int
+    sets: list[OutfitSetOutput]
+    reasons: list[str] = []
+
+
+class DailyRecommendResult(BaseModel):
+    results: list[StyleSets]
+    review: Literal["applied", "skipped", "failed", "unreadable"] = Field(
+        description="2차 LLM 검수 결과. applied가 아니면 1차(규칙) 결과 그대로다"
+    )
+    llm_tokens: int | None = Field(default=None, description="LLM 검수에 쓴 토큰 수(입력+출력)")
+
+
+class WardrobeGapsRequest(BaseModel):
+    """옷장 빈틈 분석(12/03). 추천과 같은 옷장 형식."""
+
+    main_style_id: int
+    sub_style_ids: list[int] = Field(default=[], max_length=2)
+    wardrobe: list[WardrobeItemInput]
+
+
+class WardrobeGap(BaseModel):
+    code: Literal["no_base", "few_items", "no_heavy_outer", "no_long_sleeve", "style_category_empty"]
+    message: str = Field(description="참고용 한국어 문구. 화면 문구는 프론트가 정한다")
+    category: str | None = None
+    categories: list[str] = []
+    style_id: int | None = Field(default=None, description="style_category_empty일 때 그 추구미")
+    count: int | None = None
+    combos_now: int | None = Field(default=None, description="few_items: 지금 상의×하의 + 원피스 조합 수")
+    combos_after: int | None = Field(default=None, description="few_items: 그 대분류를 1벌 더하면 조합 수")
+    below_c: float | None = Field(default=None, description="이 기온보다 추우면 추천이 어려움")
+    suggest: list[str] = Field(default=[], description="있으면 좋은 소분류")
+
+
+class WardrobeGapsResult(BaseModel):
+    gaps: list[WardrobeGap]
+
+
 class SwapRequest(RecommendRequest):
     outfit_item_ids: list[str] = Field(description="현재 코디 아이템 ID 목록")
     slot: str = Field(description="교체할 슬롯의 대분류 category")
@@ -213,3 +283,36 @@ class SwapRequest(RecommendRequest):
 
 class SwapResult(BaseModel):
     candidates: list[str] = Field(description="교체 후보 item_id 목록 (점수 높은 순)")
+
+
+# ── LLM 스타일리스트 코멘트 (F-303, P1) ─────────────────────────────────────
+
+
+class CommentRequest(BaseModel):
+    weather: WeatherInput
+    main_style_id: int = Field(description="메인 추구미 style_id")
+    outfit_item_ids: list[str] = Field(description="추천된 코디 아이템 ID 목록")
+    outfit_categories: list[str] = Field(description="아이템 ID 순서와 대응하는 대분류 목록")
+
+
+class CommentResult(BaseModel):
+    comment: str = Field(description="한국어 스타일리스트 코멘트. API 키 없거나 오류 시 빈 문자열")
+
+
+# ── 따라입기 유사도 (F-402) ───────────────────────────────────────────────────
+
+
+class FollowOutfitRequest(BaseModel):
+    post_items: list[WardrobeItemInput] = Field(description="포스트 착장 아이템 (embedding 필수)")
+    wardrobe: list[WardrobeItemInput] = Field(description="내 옷장 아이템 (embedding 필수)")
+
+
+class FollowItemMatch(BaseModel):
+    post_item_id: str
+    wardrobe_item_id: str | None = Field(default=None, description="None = 같은 카테고리 옷 없음 (FED-005)")
+    similarity: float = Field(ge=0, le=1)
+
+
+class FollowOutfitResult(BaseModel):
+    matches: list[FollowItemMatch]
+    rate: float = Field(ge=0, le=100, description="전체 매칭률 %, 0 = FED-005 empty state 트리거")

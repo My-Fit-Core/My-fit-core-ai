@@ -80,7 +80,11 @@ def main():
     ap.add_argument("--rounds", type=int, default=2)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--json", type=Path, default=ROOT / "outputs/reference_eval/item_tune_result.json")
+    ap.add_argument("--encoder", choices=["fashionclip", "siglip"], default="fashionclip",
+                    help="siglip: Marqo-FashionSigLIP 캐시·문장으로 고른다(비교 실험, 12/04)")
+    ap.add_argument("--ref-cache", type=Path, default=None, help="레퍼런스 옷 임베딩 캐시(기본: item_cache.npz / item_cache_siglip.npz)")
     args = ap.parse_args()
+    sfx = "_siglip" if args.encoder == "siglip" else ""
 
     styles_cfg = yaml.safe_load(args.styles.read_text(encoding="utf-8"))
     by_key = {s["key"]: s for s in styles_cfg["styles"]}
@@ -88,12 +92,15 @@ def main():
     pool = json.loads(args.pool.read_text(encoding="utf-8"))
 
     rows, rtruth = load_reference()
-    r_emb, r_photo = reference_items(rows, ROOT / "outputs/reference_eval/item_cache.npz")
+    ref_cache = args.ref_cache or ROOT / f"outputs/reference_eval/item_cache{sfx}.npz"
+    if args.encoder == "siglip" and not ref_cache.exists():
+        raise SystemExit(f"{ref_cache} 없음: scripts/eval_siglip_reference.py를 먼저 돌린다")
+    r_emb, r_photo = reference_items(rows, ref_cache)
     r_truth = rtruth[r_photo]
     photo_tune = split_mask(rows)
     r_tune = photo_tune[r_photo]
-    kt_emb, kt_truth = kf_items(ROOT / "outputs/item_attributes/seed42", a7)
-    kc_emb, kc_truth = kf_items(ROOT / "outputs/item_attributes/seed7_ex42", a7)
+    kt_emb, kt_truth = kf_items(ROOT / f"outputs/item_attributes/seed42{sfx}", a7)
+    kc_emb, kc_truth = kf_items(ROOT / f"outputs/item_attributes/seed7_ex42{sfx}", a7)
 
     texts, ranges = [], []
     for k in KEYS:
@@ -101,7 +108,12 @@ def main():
         ranges.append(list(range(len(texts), len(texts) + len(cand))))
         texts += cand
     neutral = styles_cfg["independent_score"]["neutral_prompts"]
-    scale, t = encode_texts(texts + neutral)
+    if args.encoder == "siglip":
+        from scripts import siglip_encoder
+
+        scale, t = siglip_encoder.scale(), siglip_encoder.text_feats(tuple(texts + neutral))
+    else:
+        scale, t = encode_texts(texts + neutral)
     t_s, t_n = t[: len(texts)], t[len(texts):]
     sims = {"r": scale * r_emb @ t_s.T, "kt": scale * kt_emb @ t_s.T, "kc": scale * kc_emb @ t_s.T}
 

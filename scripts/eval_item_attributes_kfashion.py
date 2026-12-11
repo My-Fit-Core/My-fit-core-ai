@@ -96,6 +96,7 @@ def collect(args):
     """옷 목록과 임베딩. 캐시가 있으면 다시 쓴다."""
     name = f"seed{args.seed}" + (f"_ex{args.exclude_seed}" if args.exclude_seed is not None else "")
     name += f"_neck{args.neckline_test}" if args.neckline_test else ""
+    name += "_siglip" if args.encoder == "siglip" else ""
     out_dir = ROOT / f"outputs/item_attributes/{name}"
     cache = out_dir / "cache.npz"
     meta_path = out_dir / "items_meta.json"
@@ -144,7 +145,12 @@ def collect(args):
                 row |= {"pred_category": DF2_TO_CATEGORY[df2], "df2": df2,
                         **item_truth(labels.get(part["part"], {}), cat)}
                 img = crop(image, det["boxes"][j], det["masks"][j] if det["masks"] else None)
-                embs.append(tagging._encode_image(model, processor, img)[0])
+                if args.encoder == "siglip":
+                    from scripts import siglip_encoder
+
+                    embs.append(siglip_encoder.encode_image(img)[0])
+                else:
+                    embs.append(tagging._encode_image(model, processor, img)[0])
                 row["emb"] = len(embs) - 1
                 meta.append(row)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -212,6 +218,8 @@ def main():
     )
     ap.add_argument("--name-prompts", action="store_true", help="소분류를 이름 문장(예전 방식)으로 판정해 비교")
     ap.add_argument("--style-configs", nargs="+", default=["configs/aesthetics.yaml", "configs/styles.yaml"])
+    ap.add_argument("--encoder", choices=["fashionclip", "siglip"], default="fashionclip",
+                    help="siglip: Marqo-FashionSigLIP으로 이미지·문장을 계산(비교 실험, 결과는 seed<N>_siglip/)")
     args = ap.parse_args()
 
     from app.pipeline import tagging
@@ -222,10 +230,16 @@ def main():
     for m in meta:
         if m["matched"]:
             m.update(item_truth(labels.get(m["image_id"], {}).get(m["part"], {}), m["category"]))
-    model, _ = tagging.load_tagger()
-    scale = float(model.logit_scale.detach().exp())
+    if args.encoder == "siglip":
+        from scripts import siglip_encoder
+
+        siglip_encoder.use_in_tagging()
+        scale = siglip_encoder.scale()
+    else:
+        model, _ = tagging.load_tagger()
+        scale = float(model.logit_scale.detach().exp())
     _, categories, attr_cfg = tagging._load_configs()
-    rep: dict = {"seed": args.seed, "per_style": args.per_style}
+    rep: dict = {"seed": args.seed, "per_style": args.per_style, "encoder": args.encoder}
 
     parts = [m for m in meta]
     matched = [m for m in parts if m["matched"]]

@@ -28,6 +28,7 @@ EXAMPLES = json.loads(
         ("analyze_accepted", AnalyzeAccepted),
         ("analyze_result_partial", AnalyzeResult),
         ("analyze_result_failed", AnalyzeResult),
+        ("analyze_result_overlap", AnalyzeResult),
         ("recommend_request", RecommendRequest),
         ("recommend_result", RecommendResult),
     ],

@@ -14,7 +14,7 @@ def _item(id_, cat, sub, **aes):
         "feminine": 0.2,
         "street": 0.2,
         "minimal": 0.2,
-        "vintage_layered": 0.2,
+        "y2k_vintage": 0.2,
         "casual": 0.2,
     }
     return Item(id_, cat, sub, {**base, **aes} if aes is not None else None)
@@ -408,23 +408,23 @@ def test_swap_outer_skips_clashing_for_off_shoulder():
 
 
 LAYERED = [
-    Item("d", "dress", "long_dress", {"vintage_layered": 0.9}),
-    Item("i_tee", "top", "inner_tshirt", {"vintage_layered": 0.8}),
-    Item("t_knit", "top", "knit", {"vintage_layered": 0.9}),
-    Item("b_jeans", "bottom", "jeans", {"vintage_layered": 0.7}),
+    Item("d", "dress", "long_dress", {"y2k_vintage": 0.9}),
+    Item("i_tee", "top", "inner_tshirt", {"y2k_vintage": 0.8}),
+    Item("t_knit", "top", "knit", {"y2k_vintage": 0.9}),
+    Item("b_jeans", "bottom", "jeans", {"y2k_vintage": 0.7}),
 ]
 
 
 def test_swap_dress_with_inner_can_add_pants():
     """원피스 + 이너 코디도 원피스 코디라서 바지를 받쳐 입을 수 있다."""
-    res = swap(LAYERED, MILD, "vintage_layered", ["d", "i_tee"], "bottom")
+    res = swap(LAYERED, MILD, "y2k_vintage", ["d", "i_tee"], "bottom")
     assert [c.item_id for c in res.candidates] == ["b_jeans"]
 
 
 def test_swap_dress_top_slot_is_inner_only():
-    res = swap(LAYERED, MILD, "vintage_layered", ["d", "i_tee"], "top")
+    res = swap(LAYERED, MILD, "y2k_vintage", ["d", "i_tee"], "top")
     assert all(c.item_id != "t_knit" for c in res.candidates)
-    res = swap(LAYERED, MILD, "vintage_layered", ["d"], "top")
+    res = swap(LAYERED, MILD, "y2k_vintage", ["d"], "top")
     assert res.reasons == ["slot_not_in_outfit"]
 
 
@@ -529,7 +529,7 @@ def test_off_shoulder_and_cold_keeps_warm_coat_over_jacket():
 
 
 def test_cold_rules_follow_temperature_chart():
-    """기온별 옷차림표 기준(-2°C): 13°C 반팔·반바지 빼기, 5°C 가디건 빼고 재킷 허용, 16°C 반팔 허용."""
+    """기온별 옷차림표 기준(-2°C): 13°C 반팔 빼기, 5°C 가디건 빼고 재킷 허용, 16°C 반팔 허용."""
     def rec_at(t, *items):
         return recommend(list(items), Weather(temp_c=t, precip_type="none"), "minimal")
 
@@ -539,8 +539,56 @@ def test_cold_rules_follow_temperature_chart():
     slacks = Item("b_slacks", "bottom", "slacks", {"minimal": 0.1})
     card = Item("o_card", "outerwear", "cardigan", {"minimal": 0.9})
     jacket = Item("o_jacket", "outerwear", "jacket", {"minimal": 0.1})
-    at13 = rec_at(13, tee, knit, shorts, slacks, card, jacket).outfits
-    assert all(o.items["top"] == "t_knit" and o.items["bottom"] == "b_slacks" for o in at13)
+    at13 = rec_at(13, tee, knit, slacks, card, jacket).outfits
+    assert all(o.items["top"] == "t_knit" for o in at13)
     at5 = rec_at(5, knit, slacks, card, jacket).outfits
     assert [o.items["outerwear"] for o in at5] == ["o_jacket"]
     assert rec_at(16, tee, knit, slacks).outfits[0].items["top"] == "t_short"
+
+
+def test_shorts_limited_not_banned_when_cold():
+    """15°C 미만이면 반바지 세트는 최대 2개(사용자 12/02: 겨울에도 스타킹과 입는다). 반바지뿐이면 제한 없음."""
+    wardrobe = _w(
+        Item("t1", "top", "knit", {"minimal": 0.9}),
+        Item("t2", "top", "hoodie", {"minimal": 0.8}),
+        Item("t3", "top", "sweatshirt", {"minimal": 0.7}),
+        Item("b_s1", "bottom", "shorts", {"minimal": 0.9}),
+        Item("b_s2", "bottom", "shorts", {"minimal": 0.9}),
+        Item("b_s3", "bottom", "shorts", {"minimal": 0.9}),
+        Item("b_sl", "bottom", "slacks", {"minimal": 0.1}),
+        Item("o1", "outerwear", "coat", {"minimal": 0.5}),
+        Item("o2", "outerwear", "padding", {"minimal": 0.5}),
+        Item("o3", "outerwear", "coat", {"minimal": 0.5}),
+    )
+    cold = Weather(temp_c=0, precip_type="none")
+    bottoms = [o.items["bottom"] for o in recommend(wardrobe, cold, "minimal").outfits]
+    assert len(bottoms) == 3 and sum(b.startswith("b_s") and b != "b_sl" for b in bottoms) == 2
+    only_shorts = [i for i in wardrobe if i.id != "b_sl"]
+    assert all(o.items["bottom"] != "b_sl" for o in recommend(only_shorts, cold, "minimal").outfits)
+    assert len(recommend(only_shorts, cold, "minimal").outfits) == 3
+
+
+def test_rain_avoids_long_dress():
+    """비 오는 날 롱원피스도 롱스커트처럼 감점한다(12/03). 빼지는 않아 추구미 점수가 같으면 다른 조합이 앞선다."""
+    wardrobe = _w(
+        Item("d_long", "dress", "long_dress", {"minimal": 0.5}, sleeve="long"),
+        Item("t1", "top", "knit", {"minimal": 0.5}),
+        Item("b1", "bottom", "slacks", {"minimal": 0.5}),
+    )
+    dry = recommend(wardrobe, Weather(temp_c=18, precip_type="none"), "minimal").outfits
+    wet = recommend(wardrobe, Weather(temp_c=18, precip_type="rain"), "minimal").outfits
+    score = lambda outs: next(o.score for o in outs if "dress" in o.items)
+    assert score(wet) < score(dry) and "dress" not in wet[0].items
+
+
+def test_optional_slot_accepts_missing_but_not_unknown_subcategory():
+    """선택 슬롯은 소분류가 비어 있으면 받고(모자 종류 미선택), 모르는 소분류는 지금처럼 뺀다."""
+    w = _w(
+        Item("t1", "top", "knit", {"minimal": 0.5}),
+        Item("b1", "bottom", "slacks", {"minimal": 0.5}),
+        Item("h1", "hat", "", {"minimal": 0.9}),
+        Item("s1", "shoes", "rainboots", {"minimal": 0.9}),
+    )
+    rec = recommend(w, MILD, "minimal")
+    assert rec.outfits[0].items.get("hat") == "h1" and "shoes" not in rec.outfits[0].items
+    assert "skipped_unknown_subcategory" in rec.reasons

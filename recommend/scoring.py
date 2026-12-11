@@ -48,6 +48,8 @@ class Item:
     material: str | None = None
     off_shoulder: bool | None = None
     fit: str | None = None  # oversized / regular / slim
+    rating: float | None = None   # OOTD 평균 별점 1–5
+    wear_count: int | None = None  # 총 착용 횟수
 
 
 @dataclass(frozen=True)
@@ -144,11 +146,20 @@ class _Scorer:
         self.core_slots = {s for b in cfg["bases"] for s in b} | {cfg["outer_slot"]}
         self.inner_subs = set(cfg.get("layered", {}).get("inner_subcategories", []))
 
+    def _user_pref(self, i: Item) -> float:
+        """별점·착용 횟수 기반 보정 배수 (0.9–1.15). 없으면 1.0."""
+        factor = 1.0
+        if i.rating is not None:
+            factor *= 0.9 + (i.rating - 1) * 0.05  # 1점→0.90, 3점→1.00, 5점→1.10
+        if i.wear_count is not None:
+            factor *= min(1.0 + i.wear_count * 0.01, 1.05)  # 최대 +5%
+        return factor
+
     def aes(self, i: Item) -> float | None:
         """메인·보조 추구미 점수의 가중합. 점수가 없는 추구미는 0으로 센다."""
         if i.aesthetic_scores is None:
             return None
-        return sum(w * i.aesthetic_scores.get(k, 0.0) for k, w in self.style_weights.items())
+        return sum(w * i.aesthetic_scores.get(k, 0.0) for k, w in self.style_weights.items()) * self._user_pref(i)
 
     def layered_on(self) -> bool:
         """레이어드(이너 슬롯)를 켤 추구미인지. include_sub_styles면 보조 추구미도 본다."""
@@ -195,8 +206,6 @@ class _Scorer:
                     return True
                 if t < rule["short_sleeve_below_c"] and i.sleeve == "short":
                     return True
-            if t < rule["shorts_below_c"] and i.subcategory == "shorts":
-                return True
             if i.category == self.cfg["outer_slot"] and any(
                 t < o["below_c"] and i.subcategory not in o["allowed"] for o in rule["outer"]
             ):
@@ -249,9 +258,14 @@ def _rule_filter(sc: "_Scorer", options: list, outfit_of, reasons: list[str]) ->
 
 
 def _known_items(wardrobe: list[Item], cfg: dict, reasons: list[str]) -> list[Item]:
-    """설정에 없는 카테고리·소분류 옷은 뺀다."""
+    """설정에 없는 카테고리·소분류 옷은 뺀다. 선택 슬롯(신발·가방·모자·액세서리)은 소분류를 몰라도 받는다
+    (예: 사용자가 모자 세부 종류를 아직 안 고름)."""
     known = cfg["categories"]
-    items = [i for i in wardrobe if i.subcategory in known.get(i.category, [])]
+    items = [
+        i for i in wardrobe
+        if i.subcategory in known.get(i.category, [])
+        or (not i.subcategory and i.category in cfg["optional_slots"] and i.category in known)
+    ]
     if len(items) < len(wardrobe):
         reasons.append("skipped_unknown_subcategory")
     return items
@@ -340,6 +354,17 @@ def recommend(
     def core_ids(o: Outfit) -> set[str]:
         return {v for k, v in o.items.items() if k in sc.core_slots}
 
+    # 추운 날 반바지는 세트 몇 개까지만(cold_rules.shorts_limit). 반바지 없는 후보가 없으면 제한하지 않는다
+    sl = cfg.get("cold_rules", {}).get("shorts_limit")
+    subs_by_id = {i.id: i.subcategory for s in by_slot.values() for i in s}
+
+    def has_limited(o: Outfit) -> bool:
+        return any(subs_by_id.get(v) in sl["subcategories"] for v in o.items.values())
+
+    capped = bool(sl) and sc.temp is not None and sc.temp < sl["below_c"] and any(
+        not has_limited(c) for c in candidates
+    )
+
     # 점수 순 greedy. 이미 고른 코디와 핵심 옷이 limit개 넘게 겹치면 건너뛰고, 못 채우면 limit을 늘린다
     picked: list[Outfit] = []
     limit = cfg["diversity"]["max_shared_core_items"]
@@ -349,6 +374,8 @@ def recommend(
             if len(picked) == n:
                 break
             if o in picked:
+                continue
+            if capped and has_limited(o) and sum(map(has_limited, picked)) >= sl["max_sets"]:
                 continue
             if all(len(core_ids(o) & core_ids(p)) <= limit for p in picked):
                 picked.append(o)

@@ -10,7 +10,9 @@ categories:
   outerwear: [jacket, blazer, coat, cardigan, padding]
   shoes: [sneakers, flats, loafers, heels, boots, sandals]
   bag: [shoulder_bag, tote_bag, backpack, crossbody_bag]
-  accessory: [hat, scarf, jewelry]
+  # 모자는 대분류로(12/06 사용자 결정, 백엔드 분류표 대분류 8종·소분류 36종과 맞춤, 팀원 제안 #133)
+  hat: [baseball_cap, bucket_hat, beanie, beret, wide_brim_hat]
+  accessory: [scarf, jewelry]
 
 # 검출기(DeepFashion2 YOLO) 클래스 → 대분류와 소매 (분석 파이프라인 #101).
 # 대분류는 검출기 클래스로 정하고(261108-0315-01-category-poc.md), 소분류는 태깅이 그 대분류 안에서 고른다.
@@ -31,3 +33,8 @@ detector_classes:
   long_sleeved_dress: {category: dress, sleeve: long}
   vest_dress: {category: dress}
   sling_dress: {category: dress}
+  # yolos-fashionpedia 클래스 (신발·가방·모자 자동 검출)
+  shoe: {category: shoes}
+  "bag, wallet": {category: bag}
+  hat: {category: hat}
+  scarf: {category: accessory}

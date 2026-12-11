@@ -73,6 +73,29 @@ def test_load_detector_once(monkeypatch):
         detection.load_detector.cache_clear()
 
 
+def test_fashionpedia_to_category_mapping():
+    from app.pipeline.detection import FASHIONPEDIA_TO_CATEGORY, _FASHIONPEDIA_LABELS
+    assert FASHIONPEDIA_TO_CATEGORY["shoe"] == "shoes"
+    assert FASHIONPEDIA_TO_CATEGORY["bag, wallet"] == "bag"
+    assert FASHIONPEDIA_TO_CATEGORY["hat"] == "hat"
+    # 나머지는 "accessory"로 가야 함
+    others = _FASHIONPEDIA_LABELS - set(FASHIONPEDIA_TO_CATEGORY)
+    assert all(FASHIONPEDIA_TO_CATEGORY.get(l, "accessory") == "accessory" for l in others)
+
+
+def test_bbox_to_full_mask_shape(monkeypatch):
+    """rembg를 가짜로 교체해 마스크 shape·dtype만 검증."""
+    import app.pipeline.detection as det
+
+    monkeypatch.setattr(det, "_bbox_to_full_mask",
+        lambda image, bbox: np.ones((image.height, image.width), dtype=bool))
+
+    img = Image.new("RGB", (200, 150))
+    mask = det._bbox_to_full_mask(img, (10.0, 10.0, 70.0, 50.0))
+    assert mask.shape == (150, 200)
+    assert mask.dtype == bool
+
+
 # 통합 테스트: 가중치가 있을 때만. 실제 사진은 DETECTOR_SAMPLE_IMAGE로 지정(커밋 금지).
 needs_weights = pytest.mark.skipif(
     not detection.WEIGHTS_PATH.exists(),

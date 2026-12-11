@@ -12,7 +12,7 @@ dress_layer_bottoms: [jeans, slacks]
 outer_slot: outerwear
 outer_required_below_c: 12
 # 있으면 붙이는 슬롯 (슬롯마다 추구미 점수가 가장 높은 1개)
-optional_slots: [shoes, bag, accessory]
+optional_slots: [shoes, bag, hat, accessory]
 
 # 소분류별 따뜻함 0(가장 시원)~3(가장 따뜻). 코디 따뜻함 = 뼈대 + 아우터의 합
 warmth:
@@ -39,7 +39,7 @@ humid_hot: {humidity_ge: 80, temp_ge: 25, shift: -1}
 # 강수 형태가 none이 아니거나 강수확률이 prob_ge 이상이면, avoid 소분류 옷마다 날씨 점수에서 penalty를 뺀다
 rain:
   prob_ge: 60
-  avoid: [sandals, flats, heels, long_skirt]
+  avoid: [sandals, flats, heels, long_skirt, long_dress]  # long_dress: 밑단이 젖는 건 롱스커트와 같다(사용자 12/03)
   # 소재(material, 분석 결과의 숨은 속성)로도 피한다 (261125 Report 9-4 비 오는 날)
   avoid_materials: [suede, leather, linen]
   penalty: 0.3
@@ -68,14 +68,15 @@ off_shoulder:
 #   - 가디건·블레이저: 한 칸 아래(9~11)까지 허용. 재킷: 표 그대로(4°C 이하 칸은 패딩·두꺼운 코트). 아우터는 보온의 중심이라 엄격하게
 #   - 미니스커트는 추운 칸에도 스타킹이 나와 막지 않는다
 # - sleeveless_below_c / short_sleeve_below_c: 상의·원피스(이너 제외). 소매를 모르면 두고 본다
-# - shorts_below_c: 반바지
+# - shorts_limit: 반바지는 빼지 않는다(겨울에도 스타킹과 입는다, 사용자 12/02). 대신 below_c 미만이면 추천 세트 중
+#   반바지가 들어간 세트를 max_sets개까지만(3세트가 다 반바지가 되지 않게). 반바지 없는 후보가 없으면 제한하지 않는다
 # - outer: 기온 미만이면 아우터는 allowed 소분류만(아래 줄이 더 엄격)
 # 이 규칙을 지키는 조합이 하나도 없으면(옷장에 긴팔·두꺼운 아우터가 없음) 그래도 추천하고 reasons에 cold_rules_relaxed를 남긴다
 cold_rules:
   sleeveless_below_c: 18      # 표: 민소매는 28°C 이상 칸에만 → 두 칸 아래(20~22)까지, -2°C
   sleeveless_subcategories: [sleeveless, sleeveless_inner]
   short_sleeve_below_c: 15    # 표: 반팔은 23~27°C 칸까지 → 두 칸 아래(17~19)까지, -2°C
-  shorts_below_c: 15          # 표: 반바지는 23~27°C 칸까지 → 두 칸 아래(17~19)까지, -2°C
+  shorts_limit: {below_c: 15, subcategories: [shorts], max_sets: 2}  # 기온은 반팔과 같게
   outer:
     - {below_c: 7, allowed: [jacket, coat, padding]}  # 표: 가디건은 12~16°C 칸까지 → 한 칸 아래(9~11)까지, -2°C
     - {below_c: 3, allowed: [coat, padding]}          # 표: 재킷(가죽 옷)은 5~8°C 칸까지, 4°C 이하는 패딩·두꺼운 코트, -2°C
@@ -88,15 +89,30 @@ diversity: {max_shared_core_items: 0}
 # 레이어드 슬롯: 조건을 모두 만족하면 inner 슬롯을 추가한다
 # inner_subcategories: 이너로 쓸 수 있는 top 소분류
 # aesthetic_keys: 이 추구미일 때만 적용. configs/style_ids.yaml의 7종 키여야 한다(tests/test_recommend_style_mix.py가 확인)
-#   [결정 필요] 5종의 vintage_layered가 7종에서 Y2K/빈티지·보헤미안으로 나뉘어(261126-0310-01 Report) 둘 다 둔다
+#   [결정 필요] 5종의 vintage_layered가 7종에서 Y2K/빈티지·보헤미안으로 나뉨(261126-0310-01 Report). 지금은 y2k_vintage만(#169), bohemian 추가는 결정 대기
 # include_sub_styles: true면 보조 추구미가 aesthetic_keys에 있어도 켠다 [초안]
 # max_temp_c: 이 온도 초과이면 레이어드 불필요 (여름 제외)
 layered:
   inner_subcategories: [inner_tshirt, sleeveless_inner]
-  aesthetic_keys: [y2k_vintage, bohemian]
+  aesthetic_keys: [y2k_vintage]
   include_sub_styles: true
   max_temp_c: 23
 
 # 메인·보조 추구미 섞기 (#106). 옷 한 벌의 추구미 점수 = main × 메인 점수 + 보조마다 (subs / 보조 수) × 보조 점수
 # 보조 추구미가 없으면 메인 1.0. 그 추구미 점수가 없는 옷은 0으로 센다. [초안] 숫자는 근거 없는 초안
 style_mix: {main: 0.7, subs: 0.3}
+
+# 옷장 빈틈 분석 (recommend/gaps.py, POST /v1/wardrobe/gaps, 12/03). 추천과 같은 규칙으로 "무엇이 없어서 추천이 막히는지"를 알려 준다
+gaps:
+  min_count: {top: 3, bottom: 2}   # 이보다 적으면 "몇 벌 더" 안내 [숫자]
+  style_score_min: 0.5             # 이 점수 이상이면 그 추구미 옷으로 센다 [숫자]
+  # 추구미별 대표 아이템(소분류). 그 추구미 옷이 상의·하의에 하나도 없으면 여기서 옷장에 없는 것을 추천한다
+  # 초안 그대로 사용자 승인(12/04). 패션 감각으로 고칠 때는 여기만 바꾼다
+  style_key_items:
+    minimal: [knit, shirt, slacks, coat]
+    casual: [sweatshirt, hoodie, jeans, sneakers]
+    feminine: [blouse, cardigan, mini_skirt, long_dress]
+    street: [hoodie, tshirt, jeans, jacket]
+    y2k_vintage: [cardigan, knit, mini_skirt, jeans]
+    office_classic: [shirt, blouse, slacks, blazer]
+    bohemian: [blouse, long_skirt, long_dress, cardigan]

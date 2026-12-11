@@ -30,16 +30,31 @@ from app.schemas import (
     API_VERSION,
     AnalyzeAccepted,
     AnalyzeRequest,
+    CommentRequest,
+    CommentResult,
+    FollowItemMatch,
+    FollowOutfitRequest,
+    FollowOutfitResult,
     OutfitSetOutput,
     RecommendRequest,
     RecommendResult,
     SwapRequest,
     SwapResult,
+    DailyRecommendRequest,
+    DailyRecommendResult,
+    StyleSets,
+    WardrobeGap,
+    WardrobeGapsRequest,
+    WardrobeGapsResult,
 )
+from recommend.comment import generate_comment
+from recommend.gaps import analyze as _analyze_gaps
+from recommend.review import review as _llm_review
 from recommend.scoring import Item
 from recommend.scoring import Weather as ScoringWeather
 from recommend.scoring import recommend as _scoring_recommend
 from recommend.scoring import swap as _scoring_swap
+from recommend.similarity import match_outfit
 
 MODEL_VERSION = "mock-0"
 
@@ -54,6 +69,11 @@ async def lifespan(_app: FastAPI):
         try:
             detection.load_detector()
             _tagging.load_tagger()
+            if _tagging._load_configs()[2].get("encoder") == "siglip":
+                from app.pipeline import siglip
+
+                siglip.load()
+            _tagging.warm_up()  # 판정 문장 임베딩을 미리 계산(첫 요청도 빠르게)
         except Exception:
             log.exception("모델 미리 불러오기 실패: 첫 분석 요청에서 다시 시도한다")
     yield
@@ -113,7 +133,7 @@ def _run_job(req: AnalyzeRequest) -> None:
                 raise UploadError(str(e)) from e
 
         result = run_analysis(req, fetch, upload)
-        send_result(req.callback_url, result, client)
+        send_result(req.callback_url, result, req, client)
 
 
 @app.post(
@@ -153,18 +173,26 @@ _WEATHER_API_NAMES = {
 }
 
 
+def _category(w) -> tuple[str, str]:
+    """12/06 전 형식(accessory/hat)으로 온 모자는 hat 대분류로 본다."""
+    if w.category == "accessory" and w.subcategory == "hat":
+        return "hat", ""
+    return w.category, w.subcategory or ""
+
+
 def _to_scoring_items(wardrobe: list) -> list[Item]:
     return [
         Item(
             w.item_id,
-            w.category,
-            w.subcategory or "",
+            *_category(w),
             {_style_key(s.style_id): s.score for s in w.style_scores} or None,
             sleeve=w.sleeve,
             warmth=w.warmth,
             material=w.material,
             off_shoulder=w.off_shoulder,
             fit=w.fit,
+            rating=w.rating,
+            wear_count=w.wear_count,
         )
         for w in wardrobe
     ]
@@ -221,6 +249,103 @@ def recommend(req: RecommendRequest) -> RecommendResult:
 
 
 @app.post(
+    f"/{API_VERSION}/wardrobe/gaps",
+    response_model=WardrobeGapsResult,
+    dependencies=[Depends(require_secret)],
+)
+def wardrobe_gaps(req: WardrobeGapsRequest) -> WardrobeGapsResult:
+    """옷장 빈틈 분석: 무엇이 없어서 코디·추천이 막히는지(모델·LLM 없음, recommend/gaps.py)."""
+    style_ids = [req.main_style_id, *req.sub_style_ids]
+    key_to_id = {_style_key(i): i for i in style_ids}
+    gaps = _analyze_gaps(_to_scoring_items(req.wardrobe), list(key_to_id))
+    return WardrobeGapsResult(gaps=[
+        WardrobeGap(**{k: v for k, v in g.items() if k != "style"}, style_id=key_to_id.get(g.get("style")))
+        for g in gaps
+    ])
+
+
+# 1차(규칙)가 추구미마다 고르는 후보 수. 2차 LLM 검수가 이 중 3개를 고른다(12/02 결정)
+DAILY_CANDIDATES = 5
+# 추구미끼리 같은 코디가 반복되지 않게(12/03 사용자): 앞 추구미가 쓴 조합(상의·하의·원피스·아우터가 모두 같음)은
+# 뒤 추구미 후보에서 뺀다. 빠진 자리는 더 넉넉히 뽑은 목록(DAILY_POOL)에서 채운다
+DAILY_POOL = 12
+_CORE_SLOTS = ("top", "inner_top", "bottom", "dress", "outerwear")
+
+
+def _distinct_across_styles(groups: dict, k: int, need: int) -> tuple[dict, set]:
+    """style_ids 순서(메인 먼저)로 돌며 이미 나온 조합을 뺀 뒤 k개씩. groups 값은 (기본 후보, 넉넉한 후보).
+
+    옷장이 작아 겹치지 않는 후보가 need개보다 적은 추구미는, 비우지 않고 겹치는 조합으로 채운다(사용자 12/03).
+    그런 추구미 id를 두 번째 값으로 돌려준다(reasons에 repeated_across_styles).
+    """
+    seen: set = set()
+    out, repeated = {}, set()
+    for sid, (base, extra) in groups.items():
+        outfits = [*base, *(o for o in extra if o not in base)]
+        kept = []
+        for o in outfits:
+            key = frozenset((s, v) for s, v in o.items.items() if s in _CORE_SLOTS)
+            if key not in seen and len(kept) < k:
+                kept.append(o)
+                seen.add(key)
+        if len(kept) < need:
+            more = [o for o in outfits if o not in kept][: k - len(kept)]
+            if more:
+                kept += more
+                repeated.add(sid)
+        out[sid] = kept
+    return out, repeated
+DAILY_SETS = 3
+_REVIEW_STATUS = {"llm_review_skipped": "skipped", "llm_review_failed": "failed", "llm_review_unreadable": "unreadable"}
+
+
+@app.post(
+    f"/{API_VERSION}/recommend/daily",
+    response_model=DailyRecommendResult,
+    dependencies=[Depends(require_secret)],
+)
+def recommend_daily(req: DailyRecommendRequest) -> DailyRecommendResult:
+    """하루 추천: 1차 규칙으로 추구미별 후보 5개 → 2차 LLM 검수로 3개. 백엔드가 새벽에 사용자마다 한 번 부른다."""
+    items = _to_scoring_items(req.wardrobe)
+    weather = _to_scoring_weather(req.weather)
+    first = {sid: _scoring_recommend(items, weather, _style_key(sid), n=DAILY_CANDIDATES) for sid in req.style_ids}
+    if not any(r.outfits for r in first.values()):
+        raise HTTPException(
+            status_code=422,
+            detail="옷장에 추천 가능한 조합이 없습니다. 상의+하의 또는 원피스를 등록해 주세요.",
+        )
+    extra = {sid: _scoring_recommend(items, weather, _style_key(sid), n=DAILY_POOL) for sid in first}
+    pools, repeated = _distinct_across_styles(
+        {sid: (r.outfits, extra[sid].outfits) for sid, r in first.items()}, DAILY_CANDIDATES, DAILY_SETS
+    )
+    final, reasons, usage = _llm_review(
+        {_style_key(sid): pools[sid] for sid in first}, items, weather, n=DAILY_SETS
+    )
+    results = []
+    for sid, r in first.items():
+        outs = final[_style_key(sid)]
+        rs = [x for x in r.reasons if x != "fewer_than_requested"]  # 후보 5개 기준이라 3개 기준으로 다시 본다
+        # 겹친 조합을 빼고 넉넉한 목록에서 채웠으면, 그 목록의 겹침 완화 여부를 따른다
+        if any(o not in r.outfits for o in pools[sid]) and "diversity_relaxed" in extra[sid].reasons                 and "diversity_relaxed" not in rs:
+            rs.append("diversity_relaxed")
+        if sid in repeated:
+            rs.append("repeated_across_styles")  # 옷장이 작아 다른 추구미와 같은 코디가 섞임 → 화면에서 "옷이 적어요" 안내
+        if len(outs) < DAILY_SETS:
+            rs.append("fewer_than_requested")
+        results.append(StyleSets(
+            style_id=sid,
+            sets=[OutfitSetOutput(item_ids=list(o.items.values()), score=o.score) for o in outs],
+            reasons=rs,
+        ))
+    tokens = usage.get("totalTokenCount")
+    return DailyRecommendResult(
+        results=results,
+        review=_REVIEW_STATUS.get(reasons[0], "failed") if reasons else "applied",
+        llm_tokens=tokens,
+    )
+
+
+@app.post(
     f"/{API_VERSION}/recommend/swap",
     response_model=SwapResult,
     dependencies=[Depends(require_secret)],
@@ -242,3 +367,44 @@ def recommend_swap(req: SwapRequest) -> SwapResult:
             detail=f"교체 가능한 '{req.slot}' 아이템이 옷장에 없습니다.",
         )
     return SwapResult(candidates=[c.item_id for c in result.candidates])
+
+
+@app.post(
+    f"/{API_VERSION}/recommend/comment",
+    response_model=CommentResult,
+    dependencies=[Depends(require_secret)],
+)
+async def recommend_comment(req: CommentRequest) -> CommentResult:
+    comment = await generate_comment(
+        outfit_categories=req.outfit_categories,
+        style_key=_style_key(req.main_style_id),
+        temp_c=req.weather.temperature,
+        precip_type=req.weather.precipitation_type,
+    )
+    return CommentResult(comment=comment)
+
+
+@app.post(
+    f"/{API_VERSION}/follow",
+    response_model=FollowOutfitResult,
+    dependencies=[Depends(require_secret)],
+)
+def follow_outfit(req: FollowOutfitRequest) -> FollowOutfitResult:
+    def _items(wardrobe):
+        return [(w.item_id, w.category, w.embedding) for w in wardrobe if w.embedding]
+
+    result = match_outfit(
+        _items(req.post_items), _items(req.wardrobe),
+        {w.item_id: w.pattern for w in req.post_items}, {w.item_id: w.pattern for w in req.wardrobe},
+    )
+    return FollowOutfitResult(
+        matches=[
+            FollowItemMatch(
+                post_item_id=m.post_item_id,
+                wardrobe_item_id=m.wardrobe_item_id,
+                similarity=round(m.similarity, 4),
+            )
+            for m in result.matches
+        ],
+        rate=result.rate,
+    )
