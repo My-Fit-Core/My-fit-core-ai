@@ -199,12 +199,33 @@ class RecommendRequest(BaseModel):
 class OutfitSetOutput(BaseModel):
     item_ids: list[str]
     score: float
+    # 아래는 선택 필드(#106). 백엔드가 추천 설명 문구를 만들 때 쓴다. 없어도 계약이 깨지지 않게 기본값 null
+    slots: dict[str, str] | None = Field(
+        default=None,
+        description="슬롯 → item_id. 슬롯은 대분류(top, bottom, dress, outerwear, shoes, bag, accessory)와 이너 inner_top",
+    )
+    aesthetic_score: float | None = Field(
+        default=None, description="추구미 점수 0~1 (메인·보조 추구미 가중합의 옷 평균)"
+    )
+    weather_score: float | None = Field(
+        default=None, description="날씨 점수 0~1 (따뜻함 맞춤 - 비 감점). 기온을 모르면 따뜻함은 중립"
+    )
+    warmth: float | None = Field(default=None, description="코디 따뜻함 합계 (뼈대 + 아우터)")
 
 
 class RecommendResult(BaseModel):
     sets: list[OutfitSetOutput]
     reasons: list[str] = Field(
         default=[], description="추천이 부족하거나 규칙을 완화한 이유 코드 (예: fewer_than_requested)"
+    )
+    target_warmth: list[float] | None = Field(
+        default=None,
+        min_length=2,
+        max_length=2,
+        description="날씨로 정한 목표 따뜻함 [최소, 최대]. 기온·체감온도가 모두 없으면 null",
+    )
+    missing_weather: list[str] = Field(
+        default=[], description="요청 weather에서 값이 없던 필드 이름 (예: humidity)"
     )
 
 

@@ -66,6 +66,8 @@ v1 요약
   - 숨은 속성은 화면에 표시하지 않고 추천에만 쓴다. 불확실하면 `null`, `details`의 빈 목록은 "확인된 것 없음"이다. 값 목록은 `configs/attributes.yaml`.
 - 결과 상태 `result_status`: `succeeded` / `partial_failed` / `failed`(아래 v1 합의 사항).
 - `POST /v1/recommend`, `/v1/recommend/swap`: `{weather, main_style_id, sub_style_ids, wardrobe[...]}`. 옷장 아이템에는 분석 결과(소분류·스타일 점수·숨은 속성)와 사용자가 고른 `warmth`(선택)를 담는다.
+  - 추구미 점수는 메인·보조 추구미의 가중합이다(`configs/recommend.yaml` `style_mix`, 보조가 없으면 메인 1.0, #106). 모르는 보조 `style_id`는 뺀다.
+  - `/v1/recommend` 응답의 선택 필드(#106, 없어도 됨): 세트마다 `slots`(슬롯 → item_id), `aesthetic_score`, `weather_score`, `warmth`, 응답에 `target_warmth`([최소, 최대] 또는 null), `missing_weather`(값이 없던 weather 필드 이름). 백엔드가 추천 설명 문구를 만들 때 쓴다.
 - 값 목록(카테고리·패턴·소재·디테일)은 문자열로 주고받는다. enum으로 받을지는 백엔드 확인 대기.
 - 일일 추천 요청은 강수 종류를 `weather.precipitation_type`에 담는다. 옷의 `warmth`에는 `thin`, `normal`, `warm`, null을 쓸 수 있다. 이 필드는 생략할 수 있다. 각 추천 세트는 `item_ids`와 `score`를 반환한다.
 - 따라입기는 항목별 `similarity`(0~1)와 전체 `rate`(0~100)를 반환한다. [실행 가능한 요청과 응답](api-v1-examples.json)의 따라입기 예시는 계산 확인용 두 성분을 사용한다. 실제 신규 의류는 같은 모델의 768차원 특징값을 사용한다.

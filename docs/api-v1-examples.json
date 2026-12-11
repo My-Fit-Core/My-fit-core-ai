@@ -86,8 +86,19 @@
     ]
   },
   "recommend_result": {
-    "sets": [{"item_ids": ["i1", "i2", "i3", "i4"], "score": 0.71}],
-    "reasons": ["fewer_than_requested"]
+    "sets": [
+      {
+        "item_ids": ["i1", "i2", "i3", "i4"],
+        "score": 0.4,
+        "slots": {"top": "i1", "bottom": "i2", "outerwear": "i3", "shoes": "i4"},
+        "aesthetic_score": 0.46,
+        "weather_score": 0.33,
+        "warmth": 7
+      }
+    ],
+    "reasons": ["fewer_than_requested"],
+    "target_warmth": [4, 5],
+    "missing_weather": []
   },
   "recommend_daily_request": {
     "weather": {"temperature": 8.5, "feels_like": 6.0, "precipitation_type": "none", "humidity": 45, "wind_speed": 3.2, "precipitation_prob": 10},
