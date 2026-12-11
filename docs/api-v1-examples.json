@@ -62,6 +62,18 @@
     "items": [],
     "errors": [{"code": "NO_GARMENT_DETECTED", "message": "옷을 찾지 못했습니다", "client_item_key": null}]
   },
+  "analyze_result_overlap": {
+    "job_id": "8f1c2a7e-0000-4000-8000-000000000003",
+    "result_status": "failed",
+    "model_version": "fashion-clip-vitb32+deepfashion2-yolov8s-seg+yolos-fashionpedia",
+    "embedding_model": null,
+    "items": [],
+    "errors": [{"code": "GARMENTS_OVERLAP", "message": "옷이 서로 겹쳐 있습니다. 옷을 떨어뜨려 놓고 사진을 다시 찍어 주세요.", "client_item_key": null}],
+    "overlaps": [
+      {"index": 0, "bbox": [0.0833, 0.0833, 0.5833, 0.5833], "category": "top", "occluded_ratio": 0.139, "overlapped_by": [1]},
+      {"index": 1, "bbox": [0.4167, 0.25, 0.9583, 0.9583], "category": "bottom", "occluded_ratio": 0.0, "overlapped_by": []}
+    ]
+  },
   "recommend_request": {
     "weather": {"temperature": 8.5, "feels_like": 6.0, "precipitation_type": "none", "humidity": 45, "wind_speed": 3.2, "precipitation_prob": 10},
     "main_style_id": 3,

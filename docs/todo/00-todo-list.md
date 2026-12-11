@@ -27,6 +27,7 @@
 | 대기 | 잘린 옷 이미지 채우기(생성형 AI, 서빙 GPU) — 발표 이후 | — | F-202 | `garment-completion.md` | |
 | 대기 | 추구미별 온보딩 이미지 선정 및 Y2K 데이터 소스 확보 | #100 | F-201, F-203, F-302 | `data-and-target-review.md` | |
 | 대기 | 서빙 플랫폼 선정 및 Docker 배포 테스트 | #102 | 서빙 | `serving-platform.md` | |
+| 완료 | 옷 겹침 사진 거절(GARMENTS_OVERLAP). AI팀 확인과 실제 사진 측정 대기 | BE#11 | F-201, F-202 | `garment-overlap-reject.md` | `261202-1400-01-garment-overlap-reject.md` |
 
 ## 나중에 해결 (11/26 정리, `261126-1200-01-handoff-1126.md`)
 

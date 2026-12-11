@@ -27,6 +27,7 @@ class ErrorCode(str, Enum):
     # 재시도해도 같은 결과 (이미지 규격 위반 포함)
     NO_GARMENT_DETECTED = "NO_GARMENT_DETECTED"
     ANALYSIS_FAILED = "ANALYSIS_FAILED"
+    GARMENTS_OVERLAP = "GARMENTS_OVERLAP"  # 옷이 서로 가려 사진을 거절함. 새 사진이 필요하다
 
 
 class ErrorDetail(BaseModel):
@@ -124,6 +125,20 @@ class AnalyzedItem(BaseModel):
     )
 
 
+class GarmentOverlap(BaseModel):
+    """겹침으로 거절한 사진에서 겹침에 관련된 옷 한 벌 (GARMENTS_OVERLAP)."""
+
+    index: int = Field(description="이 사진에서 검출한 옷의 순서(신뢰도 높은 순, 0부터). overlapped_by가 이 값을 가리킨다")
+    bbox: list[float] = Field(
+        description="회전 보정된 이미지 기준 정규화 좌표 [x_min, y_min, x_max, y_max], 0~1",
+        min_length=4,
+        max_length=4,
+    )
+    category: str | None = Field(default=None, description="검출기 클래스로 정한 대분류. 모르면 null")
+    occluded_ratio: float = Field(ge=0, le=1, description="다른 옷에 가려진 면적 / 이 옷의 추정 실루엣 면적")
+    overlapped_by: list[int] = Field(default=[], description="이 옷을 가린 옷의 index 목록")
+
+
 class AnalyzeResult(BaseModel):
     """callback_url로 보내는 결과."""
 
@@ -135,6 +150,9 @@ class AnalyzeResult(BaseModel):
     )
     items: list[AnalyzedItem] = []
     errors: list[ErrorDetail] = []
+    overlaps: list[GarmentOverlap] = Field(
+        default=[], description="GARMENTS_OVERLAP으로 거절했을 때만 채운다. 겹침에 관련된 옷 목록"
+    )
 
 
 # ── 추천 (동기) ──────────────────────────────────────────────────────────────
