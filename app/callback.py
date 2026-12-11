@@ -1,9 +1,9 @@
 """분석 결과를 백엔드 callback_url로 보낸다 (HMAC 서명, #101).
 
-서명 규칙은 백엔드와 협의 완료 (#168):
+백엔드 경로에 맞춰 본문과 서명 헤더를 선택한다.
 - 키: 환경변수 AI_CALLBACK_HMAC_SECRET (11/25 백엔드 답변)
-- x-worker-timestamp: 보낸 시각(유닉스 초)
-- x-worker-signature: "sha256=" + hex(HMAC-SHA256(키, f"{timestamp}.{본문}"))
+- 분석 결과 v1은 AnalyzeResult와 x-ai-timestamp, x-ai-signature를 사용한다.
+- 기존 워커 경로는 x-worker-timestamp, x-worker-signature를 사용한다.
 - 본문은 서명한 바이트 그대로 보낸다. 백엔드는 같은 방식으로 계산해 비교하고, 시각이 5분 넘게 차이 나면 거절한다.
 """
 
@@ -22,16 +22,19 @@ log = logging.getLogger(__name__)
 
 TIMESTAMP_HEADER = "x-worker-timestamp"
 SIGNATURE_HEADER = "x-worker-signature"
+V1_CALLBACK_PATH = "/api/internal/ai/analysis-result"
+V1_HEADERS = ("x-ai-timestamp", "x-ai-signature")
 # ponytail: 재시도 3번, 간격 1·2초 고정. 백엔드가 오래 내려가 있으면 큐·영속 재시도가 필요하다
 RETRY_DELAYS = (1.0, 2.0)
 TIMEOUT_S = 10.0
 
 
-def sign(body: bytes, secret: str, timestamp: int) -> dict[str, str]:
+def sign(body: bytes, secret: str, timestamp: int, *, header_names=(TIMESTAMP_HEADER, SIGNATURE_HEADER)) -> dict[str, str]:
     mac = hmac.new(secret.encode(), f"{timestamp}.".encode() + body, hashlib.sha256)
+    timestamp_header, signature_header = header_names
     return {
-        TIMESTAMP_HEADER: str(timestamp),
-        SIGNATURE_HEADER: f"sha256={mac.hexdigest()}",
+        timestamp_header: str(timestamp),
+        signature_header: f"sha256={mac.hexdigest()}",
     }
 
 
@@ -89,13 +92,21 @@ def _to_be_payload(result: AnalyzeResult, req: AnalyzeRequest) -> dict:
 def send_result(url: str, result: AnalyzeResult, req: AnalyzeRequest, client: httpx.Client, sleep=time.sleep) -> bool:
     """서명해서 POST한다. 2xx면 True. 실패하면 재시도 후 로그만 남긴다(알릴 다른 통로가 없다)."""
     secret = os.getenv("AI_CALLBACK_HMAC_SECRET", "")
+    try:
+        v1 = httpx.URL(url).path.rstrip("/") == V1_CALLBACK_PATH
+    except httpx.InvalidURL:
+        return False
+    if v1 and not secret:
+        log.error("분석 결과 v1에 필요한 AI_CALLBACK_HMAC_SECRET이 없습니다")
+        return False
     if not secret:
         log.warning("AI_CALLBACK_HMAC_SECRET 없음: 서명 없이 보낸다 (개발용)")
-    body = json.dumps(_to_be_payload(result, req), ensure_ascii=False).encode()
+    body = result.model_dump_json().encode() if v1 else json.dumps(_to_be_payload(result, req), ensure_ascii=False).encode()
+    header_names = V1_HEADERS if v1 else (TIMESTAMP_HEADER, SIGNATURE_HEADER)
     for retry in range(len(RETRY_DELAYS) + 1):
         headers = {"Content-Type": "application/json"}
         if secret:
-            headers |= sign(body, secret, int(time.time()))
+            headers |= sign(body, secret, int(time.time()), header_names=header_names)
         try:
             res = client.post(url, content=body, headers=headers, timeout=TIMEOUT_S)
             if res.is_success:

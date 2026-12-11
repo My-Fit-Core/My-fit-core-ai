@@ -5,6 +5,7 @@
 
 import io
 import json
+import hmac
 from types import SimpleNamespace
 
 import httpx
@@ -255,6 +256,37 @@ def test_send_result_invalid_url_does_not_raise(monkeypatch):
     monkeypatch.delenv("AI_CALLBACK_HMAC_SECRET", raising=False)
     with httpx.Client() as client:
         assert not send_result("not a url", _result(), _req(), client, sleep=lambda s: None)
+
+
+def test_v1_callback_sends_signed_schema_and_retries_same_bytes(monkeypatch):
+    monkeypatch.setenv("AI_CALLBACK_HMAC_SECRET", "fixture-key")
+    result = AnalyzeResult(
+        job_id="j1", model_version="fixture", result_status="partial_failed",
+        embedding_model="marqo-fashion-siglip",
+        items=[dict(client_item_key="k1", cutout_path="cutouts/k1.png", category="dress",
+                    bbox=[0, 0, 1, 1], embedding=[1.0] + [0.0] * 767)],
+        errors=[dict(code="ANALYSIS_FAILED", client_item_key="k0", message="첫 번째 옷")],
+    )
+    bodies = []
+
+    def receive(request):
+        bodies.append(request.content)
+        timestamp = request.headers["x-ai-timestamp"]
+        mac = hmac.digest(b"fixture-key", timestamp.encode() + b"." + request.content, "sha256")
+        assert request.headers["x-ai-signature"] == "sha256=" + mac.hex()
+        assert "x-worker-signature" not in request.headers
+        assert json.loads(request.content) == result.model_dump(mode="json")
+        return httpx.Response(503 if len(bodies) == 1 else 200)
+
+    with httpx.Client(transport=httpx.MockTransport(receive)) as client:
+        assert send_result("https://b/api/internal/ai/analysis-result", result, _req(), client, sleep=lambda _: None)
+    assert len(bodies) == 2 and bodies[0] == bodies[1]
+
+
+def test_v1_callback_requires_secret(monkeypatch):
+    monkeypatch.delenv("AI_CALLBACK_HMAC_SECRET", raising=False)
+    with httpx.Client(transport=httpx.MockTransport(lambda _: pytest.fail("unsigned request"))) as client:
+        assert not send_result("https://b/api/internal/ai/analysis-result", _result(), _req(), client)
 
 
 def test_send_result_gives_up(monkeypatch):
