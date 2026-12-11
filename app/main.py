@@ -73,6 +73,7 @@ async def lifespan(_app: FastAPI):
                 from app.pipeline import siglip
 
                 siglip.load()
+            _tagging.warm_up()  # 판정 문장 임베딩을 미리 계산(첫 요청도 빠르게)
         except Exception:
             log.exception("모델 미리 불러오기 실패: 첫 분석 요청에서 다시 시도한다")
     yield
