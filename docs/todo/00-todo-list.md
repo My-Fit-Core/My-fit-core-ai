@@ -61,6 +61,7 @@
 | 대기 | 오진율 개선 — 슬롯별 피드백 루프 설계 조사 | #105 | F-302 | `feedback-loop-design.md` | |
 | 대기 | 누끼 모델 후보 비교 (MobileSAM, SAM 2 tiny) | #41 | F-202 | — | |
 | 보류 | FashionCLIP 임베딩 위에 linear probe 학습 검토 | #34 | F-203 | — | |
+| 완료(접음) | 소분류 관찰 규칙(BE#46 판정 가이드 참고) — 효과 없어 코드 넣지 않음 | #205 | F-203 | — | `261211-1552-01-observation-rules.md` |
 
 ## 완료
 
