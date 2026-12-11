@@ -26,7 +26,7 @@
 | 결정 대기 | 가방·모자·악세서리 소분류 확장 제안 검토 (HandoA01) | #132 | F-203, F-302 | `category-taxonomy.md` | `261127-0125-01-category-taxonomy-proposal.md` |
 | 대기 | 잘린 옷 이미지 채우기(생성형 AI, 서빙 GPU) — 발표 이후 | — | F-202 | `garment-completion.md` | |
 | 대기 | 추구미별 온보딩 이미지 선정 및 Y2K 데이터 소스 확보 | #100 | F-201, F-203, F-302 | `data-and-target-review.md` | |
-| 대기 | 서빙 플랫폼 선정 및 Docker 배포 테스트 | #102 | 서빙 | `serving-platform.md` | |
+| 진행중 | 서빙 플랫폼 선정 및 Docker 배포 테스트 — Dockerfile 개선 완료, 콜드스타트 측정 대기 | #102 | 서빙 | `serving-platform.md` | |
 
 ## 나중에 해결 (11/26 정리, `261126-1200-01-handoff-1126.md`)
 
