@@ -331,3 +331,44 @@ def test_warm_up_tags_every_category(monkeypatch):
     monkeypatch.setattr(tagging, "tag_item", lambda img, bbox, mask, category=None: seen.append(category))
     tagging.warm_up()
     assert seen == list(tagging._load_configs()[1])
+
+
+def _config_texts() -> set[str]:
+    """설정 3개의 모든 문자열 + 문장이 없는 소분류의 기본 문장. 키·한글 이름도 섞이지만 짧아서 상한 검사로는 충분하다."""
+    texts: set[str] = set()
+
+    def walk(x):
+        if isinstance(x, str):
+            texts.add(x)
+        elif isinstance(x, dict):
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+
+    styles, categories, attributes = tagging._load_configs()
+    walk([styles, categories, attributes])
+    texts |= {f"a photo of a {s.replace('_', ' ')}" for subs in categories.values() for s in subs}
+    return texts
+
+
+def test_prompts_fit_text_encoder_limits():
+    """판정 문장이 토큰 한도 안인지. FashionCLIP은 77을 넘으면 에러(태깅 전부 실패), SigLIP은 64에서 조용히 잘린다."""
+    pytest.importorskip("transformers", reason="transformers 없으면 skip")
+    open_clip = pytest.importorskip("open_clip", reason="open_clip 없으면 skip")
+    from transformers import CLIPTokenizer
+
+    from app.pipeline import siglip
+
+    try:
+        limits = {
+            "fashionclip": (CLIPTokenizer.from_pretrained(tagging.MODEL_NAME), 77),
+            "siglip": (open_clip.get_tokenizer(siglip.NAME).tokenizer, 64),
+        }
+    except OSError:
+        pytest.skip("토크나이저를 받을 수 없음(오프라인)")
+    texts = _config_texts()
+    for name, (tok, limit) in limits.items():
+        too_long = [t for t in texts if len(tok(t)["input_ids"]) > limit]
+        assert not too_long, f"{name} {limit}토큰 초과: {too_long}"
