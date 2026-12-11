@@ -89,12 +89,12 @@ diversity: {max_shared_core_items: 0}
 # 레이어드 슬롯: 조건을 모두 만족하면 inner 슬롯을 추가한다
 # inner_subcategories: 이너로 쓸 수 있는 top 소분류
 # aesthetic_keys: 이 추구미일 때만 적용. configs/style_ids.yaml의 7종 키여야 한다(tests/test_recommend_style_mix.py가 확인)
-#   [결정 필요] 5종의 vintage_layered가 7종에서 Y2K/빈티지·보헤미안으로 나뉨(261126-0310-01 Report). 지금은 y2k_vintage만(#169), bohemian 추가는 결정 대기
+#   5종의 vintage_layered가 7종에서 Y2K/빈티지·보헤미안으로 나뉨(261126-0310-01 Report). 둘 다 켠다(사용자 결정 12/11)
 # include_sub_styles: true면 보조 추구미가 aesthetic_keys에 있어도 켠다 [초안]
 # max_temp_c: 이 온도 초과이면 레이어드 불필요 (여름 제외)
 layered:
   inner_subcategories: [inner_tshirt, sleeveless_inner]
-  aesthetic_keys: [y2k_vintage]
+  aesthetic_keys: [y2k_vintage, bohemian]
   include_sub_styles: true
   max_temp_c: 23
 
