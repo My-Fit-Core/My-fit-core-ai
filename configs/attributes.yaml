@@ -1,0 +1,150 @@
+# 옷 속성 값 목록 (API v1, issue #114). 값은 문자열로 주고받는다.
+# 숨은 속성(fit, off_shoulder, sleeve, material, details)은 화면에 표시하지 않고 추천에만 쓴다.
+# 판정 방법과 정확도 기준은 태깅 작업에서 정한다. 근거: docs/reports/261125-2258-01-mentoring-feedback-ai-plan.md
+
+# 안건 7 초안. 백엔드 확정 대기
+patterns: [solid, stripe, check, dot, floral, animal, graphic, other]
+
+fit: [oversized, regular, slim]
+sleeve: [short, long]  # 민소매는 소분류 sleeveless
+
+# 추천에서 따뜻함·비 오는 날 판단에 쓴다. 사진으로 구분이 안 되는 것(가죽/인조가죽 등)은 나누지 않는다
+materials:
+  - denim
+  - knit
+  - cotton_jersey   # 면·저지
+  - leather
+  - suede
+  - fur             # 퍼·무스탕
+  - wool_tweed
+  - linen
+  - chiffon_satin
+  - nylon_padding
+  - other
+
+# 여러 개 가능. 정확도가 확인된 것만 채운다(빈 목록 = 확인된 것 없음)
+details: [ribbon, frill, lace, studs, fringe, fur_trim]
+
+# 사용자가 등록 화면에서 고르는 따뜻함(선택). 없으면 소분류 기본값
+warmth: [thin, normal, warm]
+
+# ── 태깅 v1 판정 문장과 기준값 (issue #117) ─────────────────────────────
+# 방법: FashionCLIP zero-shot. 후보 문장끼리 softmax해서 1위 확률이 min_prob보다 낮으면 null(모름).
+# 예/아니오 속성(off_shoulder, details)은 [예, 아니오] 문장 쌍의 확률로 판정한다.
+# min_prob 등 숫자는 모두 [숫자] 초안이다. T1 Flat Lay 사진과 K-Fashion으로 정확도를 재고 정한다.
+tagging:
+  # 소분류·속성(재질·무늬·소매·핏·오프숄더)·임베딩 모델. siglip | fashionclip. 추구미 점수는 항상 FashionCLIP
+  # siglip(Marqo-FashionSigLIP): K-Fashion 확인용 소분류 상위 3 0.88→0.92, 무늬 0.70→0.72, 재질 0.49→0.58 (261202-1700-02). 사용자 결정 12/04
+  # 판정 문장·min_prob은 FashionCLIP 기준으로 정한 값이라 SigLIP에서는 판정 비율이 낮아질 수 있다(재질 0.92→0.76)
+  encoder: siglip
+  pattern:
+    min_prob: 0.0  # 기존 동작 유지(항상 1위)
+    prompts:
+      solid: "a solid colored clothing item with no pattern"
+      stripe: "a striped clothing item"
+      check: "a checkered or plaid clothing item"
+      dot: "a polka dot patterned clothing item"
+      floral: "a floral patterned clothing item"
+      animal: "an animal print clothing item like leopard or zebra"
+      graphic: "a clothing item with a graphic print, logo, or lettering"
+      other: "a clothing item with an unusual or unidentifiable pattern"
+  fit:
+    categories: [top, bottom, outerwear, dress]  # 신발·가방·액세서리는 판정하지 않는다
+    min_prob: 0.5  # 12/09 SigLIP 확인: 판정 비율 0.92(다듬기용)·0.88(확인용), 그대로
+    prompts:  # 대분류마다 문장을 따로 둔다(하의 핏은 다리 폭으로 본다)
+      top:
+        oversized: "an oversized loose-fitting top with dropped shoulders"
+        regular: "a regular-fit top"
+        slim: "a slim fitted top"
+      outerwear:
+        oversized: "an oversized boxy jacket or coat with dropped shoulders"
+        regular: "a regular-fit jacket or coat with structured shoulders"
+        slim: "a slim fitted jacket"
+      bottom:
+        oversized: "wide-leg loose pants or a full flared skirt"
+        regular: "straight-leg regular-fit pants"
+        slim: "skinny slim-fit pants or a tight pencil skirt"
+      dress:
+        oversized: "a loose oversized dress"
+        regular: "a regular-fit dress"
+        slim: "a tight bodycon dress"
+  off_shoulder:
+    # 11/26 꺼 둠(FashionCLIP 정밀도 3~12%) → 12/04 다시 켬(사용자 결정). SigLIP으로 판정하면서 오프숄더 전용 세트
+    # (K-Fashion 오프숄더 72벌 + 아닌 옷 84벌) AUC 0.773 → 0.830. 확실할 때만 true: 0.9에서 정밀도 0.95·재현율 0.25(반반 세트).
+    # 오프숄더가 드문 실제 옷장에서는 정밀도가 낮아진다(추정 2%일 때 0.30, 10%일 때 0.70. K-Fashion 확인용 실측 0.17~0.25, 오탐은 상의의 1~2%). 261204-1142-01-off-shoulder-siglip.md
+    enabled: true
+    categories: [top, dress]
+    # 확실할 때만 true(잘못 붙으면 그 옷 위에 블레이저·어깨선 있는 아우터를 안 추천). 애매하면 null(규칙 안 걸림)
+    true_if_prob_ge: 0.9
+    false_if_prob_le: 0.3
+    prompts: ["an off-the-shoulder or one-shoulder top", "a top that covers both shoulders"]
+  sleeve:
+    categories: [top, dress, outerwear]
+    skip_subcategories: [sleeveless]  # 민소매는 소분류로 구분
+    min_prob: 0.6
+    prompts:
+      short: "a short-sleeved clothing item"
+      long: "a long-sleeved clothing item"
+  material:
+    # 12/09: SigLIP으로 바뀐 뒤 0.4에서 판정 비율이 0.76까지 떨어져 0.3으로 낮춤. K-Fashion 다듬기용(seed42) 판정 비율 0.95·정확도 0.562,
+    # 확인용 0.94·0.549(FashionCLIP 0.4 때 0.92·0.494). 기준: 판정 비율 0.9 이상에서 다듬기용 정확도 최대 [숫자]
+    min_prob: 0.3
+    prompts:
+      denim: "a denim clothing item"
+      knit: "a knitted clothing item"
+      cotton_jersey: "a cotton jersey clothing item"
+      leather: "a leather clothing item"
+      suede: "a suede clothing item"
+      fur: "a fur or shearling clothing item"
+      wool_tweed: "a wool or tweed clothing item"
+      linen: "a linen clothing item"
+      chiffon_satin: "a chiffon or satin clothing item"
+      nylon_padding: "a nylon padded clothing item"
+      other: "a clothing item made of an ordinary fabric"
+  details:
+    # 정확도가 확인된 디테일만 넣는다. 확인 전이라 비어 있다(결과 details는 항상 빈 목록).
+    verified: []
+    true_if_prob_ge: 0.8
+    prompts:  # [있음, 없음]
+      ribbon: ["a clothing item with a ribbon bow", "a clothing item without a ribbon"]
+      frill: ["a clothing item with frills or ruffles", "a clothing item without frills"]
+      lace: ["a clothing item with lace trim", "a clothing item without lace"]
+      studs: ["a clothing item with metal studs", "a clothing item without studs"]
+      fringe: ["a clothing item with fringe", "a clothing item without fringe"]
+      fur_trim: ["a clothing item with a fur trim", "a clothing item without fur trim"]
+  subcategory:
+    # AI가 고르지 않을 소분류. inner_tshirt: 슬림 반팔도 이너로 오분류돼 메인 상의 추천에서 빠지는 문제(11/27 테스트 확인, HandoA01).
+    # 레이어드 추천 방향이 확정되면 재검토.
+    ai_skip: [inner_tshirt]
+    # 소분류 판정 문장. 이름만 쓰면("a photo of a shirt") 깃 없는 티셔츠를 셔츠로, 와이드 팬츠를 반바지로 보는 일이 있어
+    # 생김새(깃·단추·기장·소재)를 적는다. 여러 문장이면 평균. 없는 소분류는 "a photo of a <이름>"을 쓴다. [초안]
+    prompts:
+      tshirt: ["a collarless short or long sleeve t-shirt made of jersey", "a plain round-neck tee"]
+      shirt: ["a button-up shirt with a collar", "a collared shirt with buttons down the front"]
+      blouse: ["a feminine blouse made of light woven fabric", "a dressy blouse with soft details"]
+      knit: ["a knitted sweater", "a knit top with visible knit texture"]
+      hoodie: ["a hooded sweatshirt with a hood", "a hoodie"]
+      sweatshirt: ["a crew-neck sweatshirt", "a cotton fleece sweatshirt without a hood"]
+      sleeveless: ["a sleeveless top", "a tank top with no sleeves"]
+      inner_tshirt: ["a thin fitted inner t-shirt for layering", "a slim basic layering tee"]
+      sleeveless_inner: ["a thin sleeveless inner top for layering", "a camisole for layering"]
+      jeans: ["denim jeans", "blue denim pants"]
+      slacks: ["long trousers that reach the ankles", "wide or straight long pants, not denim"]
+      shorts: ["short pants that end above the knee", "shorts"]
+      # 스커트 기장(사용자 기준 11/27): 양쪽 무릎이 다 보이면 미니, 무릎~종아리면 미디, 종아리를 다 덮으면 롱
+      mini_skirt: ["a mini skirt that shows both knees", "a short skirt above the knee"]
+      midi_skirt: ["a midi skirt that ends between the knee and the calf", "a mid-length skirt covering the knees"]
+      long_skirt: ["a long maxi skirt that covers the calves", "an ankle-length skirt"]
+      mini_dress: ["a short dress above the knee", "a mini dress"]
+      long_dress: ["a long dress below the knee", "a maxi dress"]
+      jacket: ["a casual jacket", "a short jacket with a zipper or buttons"]
+      blazer: ["a tailored blazer with lapels", "a suit jacket"]
+      coat: ["a long coat", "a wool overcoat or trench coat"]
+      cardigan: ["a knit cardigan that opens in the front", "a button-front cardigan"]
+      padding: ["a puffy padded down jacket", "a quilted puffer jacket"]
+      # 모자(12/06 대분류). 생김새로 구분
+      baseball_cap: ["a baseball cap with a curved front brim", "a sporty ball cap"]
+      bucket_hat: ["a bucket hat with a short downward sloping brim all around", "a fabric bucket hat"]
+      beanie: ["a knit beanie hat without a brim", "a soft knitted winter beanie"]
+      beret: ["a round flat beret", "a soft wool beret"]
+      wide_brim_hat: ["a sun hat with a wide brim", "a wide-brimmed straw or felt hat"]
