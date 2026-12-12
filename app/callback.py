@@ -1,9 +1,9 @@
 """분석 결과를 백엔드 callback_url로 보낸다 (HMAC 서명, #101).
 
-서명 규칙은 백엔드와 협의 완료 (#168):
-- 키: 환경변수 AI_CALLBACK_HMAC_SECRET (11/25 백엔드 답변)
-- x-worker-timestamp: 보낸 시각(유닉스 초)
-- x-worker-signature: "sha256=" + hex(HMAC-SHA256(키, f"{timestamp}.{본문}"))
+서명 규칙은 백엔드와 협의 완료 (#168, #193):
+- 키: 환경변수 AI_CALLBACK_HMAC_SECRET
+- x-ai-timestamp: 보낸 시각(유닉스 초)
+- x-ai-signature: "sha256=" + hex(HMAC-SHA256(키, f"{timestamp}.{본문}"))
 - 본문은 서명한 바이트 그대로 보낸다. 백엔드는 같은 방식으로 계산해 비교하고, 시각이 5분 넘게 차이 나면 거절한다.
 """
 
@@ -20,8 +20,8 @@ from app.schemas import AnalyzeRequest, AnalyzeResult
 
 log = logging.getLogger(__name__)
 
-TIMESTAMP_HEADER = "x-worker-timestamp"
-SIGNATURE_HEADER = "x-worker-signature"
+TIMESTAMP_HEADER = "x-ai-timestamp"
+SIGNATURE_HEADER = "x-ai-signature"
 # ponytail: 재시도 3번, 간격 1·2초 고정. 백엔드가 오래 내려가 있으면 큐·영속 재시도가 필요하다
 RETRY_DELAYS = (1.0, 2.0)
 TIMEOUT_S = 10.0
@@ -52,7 +52,7 @@ def _to_be_payload(result: AnalyzeResult, req: AnalyzeRequest) -> dict:
         "event_id": req.event_id,
         "attempt": req.attempt,
         "lease_token": req.lease_token,
-        "status": result.result_status,
+        "result_status": result.result_status,
         "model_versions": {"analysis": result.model_version},
         "embedding_model": result.embedding_model,
         "items": [
