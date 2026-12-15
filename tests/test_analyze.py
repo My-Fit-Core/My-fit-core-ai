@@ -136,32 +136,44 @@ def test_bottom_cut_at_frame_edge_dropped():
     assert [i.category for i in res.items] == ["top"]
 
 
-def _top_from(y1, y2, x1=100, cls="short_sleeved_shirt"):
+def _top_from(y1, y2, x1=100, cls="short_sleeved_shirt", w=50):
     d = _det(x1, cls)
     d.mask[:] = False
-    d.mask[y1:y2, x1 : x1 + 50] = True
-    d.bbox = (float(x1), float(y1), x1 + 50.0, float(y2))
+    d.mask[y1:y2, x1 : x1 + w] = True
+    d.bbox = (float(x1), float(y1), float(x1 + w), float(y2))
     return d
 
 
-def _skirt_from(y1, x1=100):
+def _skirt_from(y1, x1=100, w=50):
     d = _det(x1, "skirt", 0.8)
     d.mask[:] = False
-    d.mask[y1:90, x1 : x1 + 50] = True
-    d.bbox = (float(x1), float(y1), x1 + 50.0, 90.0)
+    d.mask[y1:90, x1 : x1 + w] = True
+    d.bbox = (float(x1), float(y1), float(x1 + w), 90.0)
     return d
 
 
 def test_top_sliver_at_frame_top_dropped():
     """입은 사진의 위를 잘라 하의만 올렸는데 상의 밑단이 조금 남으면 그 조각은 뺀다(사용자 12/16). 아우터도 같다."""
     for cls in ("short_sleeved_shirt", "long_sleeved_outwear"):
-        res = _run(_req(2), Fake([_top_from(0, 15, cls=cls), _skirt_from(14)]))
+        res = _run(_req(2), Fake([_top_from(0, 15, cls=cls, w=60), _skirt_from(14)]))
         assert [i.category for i in res.items] == ["bottom"], cls
 
 
+def test_top_sliver_above_shorts_dropped():
+    """반바지 사진(사용자 12/16): 사진이 짧아 조각이 사진 높이의 25%를 넘어도, 하의 엉덩이 폭보다 짧으면 뺀다."""
+    res = _run(_req(2), Fake([_top_from(0, 38, w=60), _skirt_from(36)]))
+    assert [i.category for i in res.items] == ["bottom"]
+
+
+def test_top_above_spread_legs_is_kept():
+    """다리를 벌리고 앉은 사진: 바지가 옆으로 퍼져 엉덩이 폭이 넓어도, 납작하지 않은 상의(높이/폭 0.9)는 남긴다."""
+    res = _run(_req(2), Fake([_top_from(0, 45, x1=70), _skirt_from(43, x1=40, w=110)]))
+    assert sorted(i.category for i in res.items) == ["bottom", "top"]
+
+
 def test_tight_cropped_top_is_kept():
-    """상의를 등록하려고 목 아래까지 바짝 자른 사진: 상의가 크면 끝에 닿아도 남긴다."""
-    res = _run(_req(2), Fake([_top_from(0, 50), _skirt_from(48)]))
+    """상의를 등록하려고 목 아래까지 바짝 자른 사진: 상의가 하의 엉덩이 폭보다 길면 끝에 닿아도 남긴다."""
+    res = _run(_req(2), Fake([_top_from(0, 65), _skirt_from(63)]))
     assert [i.category for i in res.items] == ["top", "bottom"]
 
 
