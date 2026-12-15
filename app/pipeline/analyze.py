@@ -48,9 +48,15 @@ DUPLICATE_OVERLAP = 0.6
 BOTTOM_EDGE_RATIO = 0.01
 TRUNCATION_CHECKED = {"bottom", "dress"}
 # 위가 잘린 상의·아우터 조각: 입은 사진에서 하의만 남기려고 위를 잘라 올리면 상의 밑단만 조금 남는다(사용자 12/16).
-# 사진 맨 위에 닿고, 바로 아래 하의·원피스가 붙어 있고, 높이가 사진의 이 비율보다 낮으면 조각으로 보고 뺀다.
-# 상의를 등록하려고 목 바로 아래까지 자른 사진은 상의가 이보다 커서 남는다. [숫자] 초안
-TOP_SLIVER_MAX_HEIGHT = 0.25
+# 사진 맨 위에 닿고, 바로 아래 하의·원피스가 붙어 있고, 높이가 그 하의 엉덩이 폭보다 짧고, 납작하면(높이/폭) 조각으로 보고 뺀다.
+# 사진 높이와 비교하던 기준(25%)은 반바지 사진에서 사진이 짧아져 조각을 놓쳤다(12/16). 엉덩이 폭은 하의 종류와 상관없이 비슷하다.
+# 사용자 반바지 사진(실제 검출): 조각 높이 218~226px, 엉덩이 폭 259px → 약 0.86배. 목 아래까지 자른 상의는 보통 1.2배 이상이라 남는다. [숫자] 초안
+TOP_SLIVER_MAX_HIP = 1.0
+# 납작함: 조각은 높이/폭 약 0.55(같은 사진). 목 아래에서 자른 실제 상의는 샘플 16장 0.90~1.87.
+# 엉덩이 폭만 보면 다리를 벌리고 앉은 사진(바지가 옆으로 퍼짐)에서 상의가 빠져서 함께 본다. [숫자] 초안
+TOP_SLIVER_MAX_ASPECT = 0.7
+# 엉덩이 폭을 잴 줄: 하의 위에서 이 비율만큼 내려온 곳. 맨 위(허리)는 마스크 끝이 둥글어 폭이 작게 나온다(같은 사진 43~65px)
+HIP_LINE_RATIO = 0.25
 # 입은 사진인지 가르는 기준(is_worn_under). [숫자] 초안: 레퍼런스 착용 사진·콜라주로만 확인
 WORN_OVERLAP_RATIO = 0.5
 WORN_GAP_RATIO = 0.05
@@ -217,16 +223,25 @@ def is_worn_under(region: Region, regions: list[Region], height: int) -> bool:
     return False
 
 
+def hip_width(region: Region) -> int:
+    """하의·원피스 마스크의 엉덩이 줄(위에서 HIP_LINE_RATIO) 가로 폭(픽셀)."""
+    _, y1, _, y2 = region.bbox
+    row = min(region.mask.shape[0] - 1, int(y1 + (y2 - y1) * HIP_LINE_RATIO))
+    return int(region.mask[row].sum())
+
+
 def is_top_sliver(region: Region, regions: list[Region], height: int) -> bool:
     """사진 맨 위에서 잘린 상의·아우터 조각이면 True (바로 아래 하의·원피스가 붙은 입은 사진에서만)."""
     if region.category not in ("top", "outerwear"):
         return False
     x1, y1, x2, y2 = region.bbox
     rows = max(1, round(height * BOTTOM_EDGE_RATIO))
-    if not region.mask[:rows].any() or y2 - y1 >= TOP_SLIVER_MAX_HEIGHT * height:
+    if not region.mask[:rows].any() or y2 - y1 >= TOP_SLIVER_MAX_ASPECT * (x2 - x1):
         return False
     return any(
-        down.category in TRUNCATION_CHECKED and is_worn_under(down, [region], height)
+        down.category in TRUNCATION_CHECKED
+        and is_worn_under(down, [region], height)
+        and y2 - y1 < TOP_SLIVER_MAX_HIP * hip_width(down)
         for down in regions
         if down is not region
     )
