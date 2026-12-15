@@ -284,7 +284,7 @@ def test_to_be_payload_shape():
     )
     req = _req(event_id="ev1", attempt=1, lease_token="tok")
     p = _to_be_payload(result, req)
-    assert p["status"] == "succeeded"
+    assert p["result_status"] == "succeeded"
     assert p["model_versions"] == {"analysis": "tagger+detector"}
     assert p["event_id"] == "ev1"
     assert p["attempt"] == 1
