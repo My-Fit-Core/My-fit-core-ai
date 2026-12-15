@@ -263,13 +263,21 @@ def test_swap_score_matches_recommend():
 
 # --- 레이어드 (이너 슬롯) ---
 
+# 이너 2종은 12/16 분류표에서 빠졌다. 레이어드 슬롯은 남겨 두었으므로 이너를 넣은 설정으로 확인한다
+LAYER_CFG = {
+    **CONFIG,
+    "categories": {**CONFIG["categories"], "top": [*CONFIG["categories"]["top"], "inner_tshirt"]},
+    "warmth": {**CONFIG["warmth"], "top": {**CONFIG["warmth"]["top"], "inner_tshirt": 1}},
+}
+
+
 def test_y2k_vintage_adds_inner_slot():
     wardrobe = [
         _item("t_hood", "top", "hoodie", y2k_vintage=0.7),
         _item("t_inner", "top", "inner_tshirt", y2k_vintage=0.5),
         _item("b_jeans", "bottom", "jeans"),
     ]
-    rec = recommend(wardrobe, Weather(temp_c=10), "y2k_vintage")
+    rec = recommend(wardrobe, Weather(temp_c=10), "y2k_vintage", config=LAYER_CFG)
     assert rec.outfits
     assert any("inner_top" in o.items for o in rec.outfits)
     assert all(o.items.get("inner_top") != o.items.get("top") for o in rec.outfits if "inner_top" in o.items)
@@ -281,7 +289,7 @@ def test_no_inner_in_summer():
         _item("t_inner", "top", "inner_tshirt", y2k_vintage=0.5),
         _item("b_jeans", "bottom", "jeans"),
     ]
-    rec = recommend(wardrobe, Weather(temp_c=30), "y2k_vintage")
+    rec = recommend(wardrobe, Weather(temp_c=30), "y2k_vintage", config=LAYER_CFG)
     assert all("inner_top" not in o.items for o in rec.outfits)
 
 
@@ -291,7 +299,7 @@ def test_no_inner_for_non_layered_aesthetic():
         _item("t_inner", "top", "inner_tshirt", casual=0.5),
         _item("b_jeans", "bottom", "jeans"),
     ]
-    rec = recommend(wardrobe, Weather(temp_c=10), "casual")
+    rec = recommend(wardrobe, Weather(temp_c=10), "casual", config=LAYER_CFG)
     assert all("inner_top" not in o.items for o in rec.outfits)
 
 
@@ -417,14 +425,14 @@ LAYERED = [
 
 def test_swap_dress_with_inner_can_add_pants():
     """원피스 + 이너 코디도 원피스 코디라서 바지를 받쳐 입을 수 있다."""
-    res = swap(LAYERED, MILD, "y2k_vintage", ["d", "i_tee"], "bottom")
+    res = swap(LAYERED, MILD, "y2k_vintage", ["d", "i_tee"], "bottom", config=LAYER_CFG)
     assert [c.item_id for c in res.candidates] == ["b_jeans"]
 
 
 def test_swap_dress_top_slot_is_inner_only():
-    res = swap(LAYERED, MILD, "y2k_vintage", ["d", "i_tee"], "top")
+    res = swap(LAYERED, MILD, "y2k_vintage", ["d", "i_tee"], "top", config=LAYER_CFG)
     assert all(c.item_id != "t_knit" for c in res.candidates)
-    res = swap(LAYERED, MILD, "y2k_vintage", ["d"], "top")
+    res = swap(LAYERED, MILD, "y2k_vintage", ["d"], "top", config=LAYER_CFG)
     assert res.reasons == ["slot_not_in_outfit"]
 
 

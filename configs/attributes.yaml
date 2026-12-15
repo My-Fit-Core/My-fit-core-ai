@@ -113,9 +113,8 @@ tagging:
       fringe: ["a clothing item with fringe", "a clothing item without fringe"]
       fur_trim: ["a clothing item with a fur trim", "a clothing item without fur trim"]
   subcategory:
-    # AI가 고르지 않을 소분류. inner_tshirt: 슬림 반팔도 이너로 오분류돼 메인 상의 추천에서 빠지는 문제(11/27 테스트 확인, HandoA01).
-    # 레이어드 추천 방향이 확정되면 재검토.
-    ai_skip: [inner_tshirt]
+    # AI가 고르지 않을 소분류. inner_tshirt는 12/16 분류표에서 빠져 비웠다
+    ai_skip: []
     # 소분류 판정 문장. 이름만 쓰면("a photo of a shirt") 깃 없는 티셔츠를 셔츠로, 와이드 팬츠를 반바지로 보는 일이 있어
     # 생김새(깃·단추·기장·소재)를 적는다. 여러 문장이면 평균. 없는 소분류는 "a photo of a <이름>"을 쓴다. [초안]
     prompts:
@@ -126,8 +125,6 @@ tagging:
       hoodie: ["a hooded sweatshirt with a hood", "a hoodie"]
       sweatshirt: ["a crew-neck sweatshirt", "a cotton fleece sweatshirt without a hood"]
       sleeveless: ["a sleeveless top", "a tank top with no sleeves"]
-      inner_tshirt: ["a thin fitted inner t-shirt for layering", "a slim basic layering tee"]
-      sleeveless_inner: ["a thin sleeveless inner top for layering", "a camisole for layering"]
       jeans: ["denim jeans", "blue denim pants"]
       slacks: ["long trousers that reach the ankles", "wide or straight long pants, not denim"]
       shorts: ["short pants that end above the knee", "shorts"]
