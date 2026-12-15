@@ -129,3 +129,28 @@ def fastapi_app():
     sys.path.insert(0, "/srv")
     from app.main import app as _app
     return _app
+
+
+# 추천 전용 CPU 서버 (12/16). 추천은 모델 없이 규칙으로만 계산한다(recommend/).
+# GPU 서버는 켜질 때 모델을 모두 불러와서 꺼져 있다가 켜지면 수십 초가 걸리고,
+# 백엔드는 추천을 몇 초만 기다린 뒤 자체 예비 추천으로 바꾼다. 그래서 추천만 가벼운 서버로 뗀다.
+# 계속 켜 두지 않는다(쓸 때만 켜지고 쓴 시간만 과금). 백엔드는 AI_RECOMMEND_BASE_URL로 이 주소를 쓴다.
+light_image = (
+    modal.Image.debian_slim(python_version="3.11")
+    .pip_install_from_requirements("requirements.txt")
+    .env({"PRELOAD_MODELS": "0"})
+    .workdir("/srv")
+    .add_local_dir("app", remote_path="/srv/app", copy=True)
+    .add_local_dir("configs", remote_path="/srv/configs", copy=True)
+    .add_local_dir("recommend", remote_path="/srv/recommend", copy=True)
+)
+
+
+@app.function(image=light_image, secrets=secrets, cpu=0.5, memory=512, timeout=60)
+@modal.concurrent(max_inputs=20)
+@modal.asgi_app()
+def recommend_app():
+    import sys
+    sys.path.insert(0, "/srv")
+    from app.main import app as _app
+    return _app
