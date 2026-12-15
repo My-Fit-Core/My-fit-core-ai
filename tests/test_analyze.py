@@ -136,6 +136,41 @@ def test_bottom_cut_at_frame_edge_dropped():
     assert [i.category for i in res.items] == ["top"]
 
 
+def _top_from(y1, y2, x1=100, cls="short_sleeved_shirt"):
+    d = _det(x1, cls)
+    d.mask[:] = False
+    d.mask[y1:y2, x1 : x1 + 50] = True
+    d.bbox = (float(x1), float(y1), x1 + 50.0, float(y2))
+    return d
+
+
+def _skirt_from(y1, x1=100):
+    d = _det(x1, "skirt", 0.8)
+    d.mask[:] = False
+    d.mask[y1:90, x1 : x1 + 50] = True
+    d.bbox = (float(x1), float(y1), x1 + 50.0, 90.0)
+    return d
+
+
+def test_top_sliver_at_frame_top_dropped():
+    """입은 사진의 위를 잘라 하의만 올렸는데 상의 밑단이 조금 남으면 그 조각은 뺀다(사용자 12/16). 아우터도 같다."""
+    for cls in ("short_sleeved_shirt", "long_sleeved_outwear"):
+        res = _run(_req(2), Fake([_top_from(0, 15, cls=cls), _skirt_from(14)]))
+        assert [i.category for i in res.items] == ["bottom"], cls
+
+
+def test_tight_cropped_top_is_kept():
+    """상의를 등록하려고 목 아래까지 바짝 자른 사진: 상의가 크면 끝에 닿아도 남긴다."""
+    res = _run(_req(2), Fake([_top_from(0, 50), _skirt_from(48)]))
+    assert [i.category for i in res.items] == ["top", "bottom"]
+
+
+def test_flatlay_top_touching_top_is_kept():
+    """바닥 사진: 위 끝에 닿은 얇은 상의라도 아래에 붙은 하의가 없으면 남긴다."""
+    res = _run(_req(2), Fake([_top_from(0, 15, x1=0), _skirt_from(30)]))
+    assert sorted(i.category for i in res.items) == ["bottom", "top"]
+
+
 def test_flatlay_bottom_touching_edge_is_kept():
     """바닥 사진·콜라주: 바지가 사진 끝에 닿아도 위에 붙은 상의가 없으면 남긴다."""
     top = _det(0)  # x 0~50, y 10~90
