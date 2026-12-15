@@ -50,6 +50,35 @@ def test_to_detections_sorts_and_limits():
     assert out[0].mask[8:12, 8:12].all()  # 구멍 메움 적용
 
 
+def _notched(size: int = 40) -> "np.ndarray":
+    """사각형 치마의 위쪽부터 가운데까지 크게 패인 마스크 (바깥과 이어져 fill_holes로 안 메워짐)."""
+    mask = np.zeros((size, size), dtype=bool)
+    mask[5:35, 5:35] = True
+    mask[5:30, 12:28] = False
+    return mask
+
+
+def test_fill_skirt_gap_fills_large_notch():
+    m = _notched()
+    assert not detection.fill_holes(m)[20, 20]  # 기존 방식으로는 안 메워짐
+    assert detection.fill_skirt_gap(m)[5:35, 5:35].all()
+
+
+def test_fill_skirt_gap_keeps_normal_skirt():
+    m = np.zeros((40, 40), dtype=bool)
+    m[5:35, 5:35] = True
+    m[5:8, 18:22] = False  # 허리 쪽 작은 홈은 그대로
+    assert (detection.fill_skirt_gap(m) == m).all()
+
+
+def test_to_detections_fills_notch_only_for_skirt():
+    names = {0: "skirt", 1: "trousers"}
+    masks = np.stack([_notched(), _notched()])
+    out = detection.to_detections([[0, 0, 1, 1]] * 2, [0.9, 0.8], [0, 1], masks, names, 6)
+    assert out[0].mask[20, 20]  # 치마는 메움
+    assert not out[1].mask[20, 20]  # 바지는 다리 사이 틈이라 그대로
+
+
 def test_to_detections_no_masks():
     assert detection.to_detections([], [], [], None, {}, 6) == []
 

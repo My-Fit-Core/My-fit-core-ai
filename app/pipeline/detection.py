@@ -53,6 +53,22 @@ def fill_holes(mask: np.ndarray) -> np.ndarray:
     return filled.astype(bool)
 
 
+# 치마는 볼록한 모양이라, 윤곽을 볼록하게 감싸 늘어나는 넓이가 이만큼을 넘으면 가운데가 빠진 것으로 본다.
+# 레퍼런스 치마 79벌: 정상 0.02~0.11, 가운데가 빠진 2벌 0.60·0.71 (#216, 261216-0021-01-skirt-cutout-gap.md)
+# ponytail: 79벌로만 정한 값, T1 바닥 사진이 오면 다시 본다
+SKIRT_HULL_GAP = 0.3
+
+
+def fill_skirt_gap(mask: np.ndarray) -> np.ndarray:
+    """바깥과 이어져 fill_holes가 못 메우는 치마 가운데 빈 곳을 볼록 껍질로 메운다(빈 곳이 클 때만)."""
+    if not mask.any():
+        return mask
+    hull = np.zeros(mask.shape, dtype="uint8")
+    cv2.fillConvexPoly(hull, cv2.convexHull(cv2.findNonZero(mask.astype("uint8"))), 1)
+    hull = hull.astype(bool)
+    return hull if (hull.sum() - mask.sum()) > SKIRT_HULL_GAP * mask.sum() else mask
+
+
 def to_detections(
     boxes, confs, class_ids, masks, names, max_items: int
 ) -> list[Detection]:
@@ -60,15 +76,16 @@ def to_detections(
     if masks is None:
         return []
     order = sorted(range(len(confs)), key=lambda i: confs[i], reverse=True)[:max_items]
-    return [
-        Detection(
-            bbox=tuple(float(v) for v in boxes[i]),
-            conf=float(confs[i]),
-            df2_class=names[int(class_ids[i])],
-            mask=fill_holes(np.asarray(masks[i]).astype(bool)),
+    out = []
+    for i in order:
+        cls = names[int(class_ids[i])]
+        mask = fill_holes(np.asarray(masks[i]).astype(bool))
+        if cls == "skirt":
+            mask = fill_skirt_gap(mask)
+        out.append(
+            Detection(bbox=tuple(float(v) for v in boxes[i]), conf=float(confs[i]), df2_class=cls, mask=mask)
         )
-        for i in order
-    ]
+    return out
 
 
 def detect(image: Image.Image, max_items: int = 6) -> list[Detection]:
