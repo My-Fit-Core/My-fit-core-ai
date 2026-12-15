@@ -11,7 +11,7 @@
 | 완료 | 레포 초기 세팅 | — | — | — | `261009-1840-01-repo-initial-setup.md` |
 | 진행중 | 회의 확정 사항 정리 (추구미·카테고리·지연시간·추천 위치 등) | — | 전체 | `meeting-decisions-1013.md` | |
 | 진행중 | 백엔드 API 계약 v1 — 스키마 v1 머지(#116), 백엔드 확인 대기 | #98 | F-201~203 | `api-contract-v1.md` | `261126-0230-01-api-schema-v1.md` |
-| 진행중 | 카테고리 소분류 확정 및 categories.yaml 반영 (T2) — 12/06 모자 대분류 반영(`261206-1547-01-hat-category.md`), 이너·midi_skirt는 백엔드와 맞출 것. 12/15 QA에서 백엔드·프론트 미반영 확인, 모자 5종·midi_dress·cargo_pants 결정 대기 | #97, #211 | F-203 | `category-taxonomy.md` | `261215-2257-01-site-qa.md` |
+| 진행중 | 카테고리 소분류 확정 및 categories.yaml 반영 (T2) — 12/06 모자 대분류 반영(`261206-1547-01-hat-category.md`), 이너·midi_skirt는 백엔드와 맞출 것. 12/15 QA에서 백엔드·프론트 미반영 확인. 12/16 모자 5종 확정·midi_dress 추가·cargo_pants 제외, 백엔드 #68 운영 DB 적용 대기 | #97, #211 | F-203 | `category-taxonomy.md` | `261215-2257-01-site-qa.md`, `261216-1000-01-midi-dress.md` |
 | 진행중 | Vision 파이프라인 PoC (검출+누끼+태깅) | — | F-201, F-202, F-203 | `vision-pipeline-poc.md` | |
 | 진행중 | FashionCLIP 태깅 v1 머지(#118). 오프숄더 판정은 꺼 둠, 기준값 초안 | — | F-203 | `fashionclip-tagging.md` | `261126-0300-01-tagging-v1.md` |
 | 진행중 | /v1/analyze 통합 엔드포인트 머지(#120). 실제 모델 자동 테스트는 T1 사진 후 | #101 | F-201~203 | `analyze-endpoint.md` | `261126-0330-01-analyze-pipeline.md` |

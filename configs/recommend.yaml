@@ -18,7 +18,7 @@ optional_slots: [shoes, bag, hat, accessory]
 warmth:
   top: {sleeveless: 0, tshirt: 1, blouse: 1, shirt: 1, sweatshirt: 2, hoodie: 2, knit: 2}
   bottom: {shorts: 0, mini_skirt: 0, midi_skirt: 1, long_skirt: 1, slacks: 1, jeans: 1}  # midi_skirt는 11/27 추가, 값은 롱스커트와 같게 둔 초안(추천 담당 확인)
-  dress: {mini_dress: 1, long_dress: 2}
+  dress: {mini_dress: 1, midi_dress: 2, long_dress: 2}  # midi_dress는 12/16 추가, midi_skirt처럼 롱과 같게 둔 초안
   outerwear: {cardigan: 1, blazer: 1, jacket: 2, coat: 3, padding: 3}
 
 # 실효 기온(체감온도, 없으면 기온 - 바람 보정)이 min_c 이상인 첫 구간의 목표 따뜻함 [최소, 최대]
@@ -48,7 +48,7 @@ rain:
 # sleeve_delta: 소매가 상황마다 다른 소분류만, 긴소매면 더한다 (반팔 티 1 → 긴팔 티 2)
 # user_warmth_delta: 사용자가 등록 화면에서 고른 따뜻함(기모·안감 등 사진에 안 보이는 것)
 warmth_adjust:
-  sleeve_subcategories: [tshirt, blouse, shirt, mini_dress, long_dress]
+  sleeve_subcategories: [tshirt, blouse, shirt, mini_dress, midi_dress, long_dress]
   sleeve_delta: {short: 0, long: 1}
   user_warmth_delta: {thin: -1, normal: 0, warm: 1}
 
