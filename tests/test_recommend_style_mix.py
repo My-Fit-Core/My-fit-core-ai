@@ -17,6 +17,7 @@ from recommend.scoring import (
     style_weights,
     swap,
 )
+from tests.test_recommend import LAYER_CFG
 
 MILD = Weather(temp_c=20, precip_type="none", humidity=50, wind_ms=2, precip_prob=10)
 STYLE_KEYS = set(
@@ -119,7 +120,7 @@ def _layer_wardrobe():
 
 def test_layered_on_for_each_layered_key():
     for key in CONFIG["layered"]["aesthetic_keys"]:
-        rec = recommend(_layer_wardrobe(), Weather(temp_c=10), key)
+        rec = recommend(_layer_wardrobe(), Weather(temp_c=10), key, config=LAYER_CFG)
         assert any("inner_top" in o.items for o in rec.outfits), key
 
 
@@ -129,11 +130,12 @@ def test_layered_on_by_sub_style_only_if_configured():
         _layer_wardrobe(),
         Weather(temp_c=10),
         "casual",
+        config=LAYER_CFG,
         sub_aesthetic_keys=[layered_key],
     )
     assert any("inner_top" in o.items for o in rec.outfits)
 
-    cfg = {**CONFIG, "layered": {**CONFIG["layered"], "include_sub_styles": False}}
+    cfg = {**LAYER_CFG, "layered": {**LAYER_CFG["layered"], "include_sub_styles": False}}
     rec = recommend(
         _layer_wardrobe(),
         Weather(temp_c=10),
