@@ -48,11 +48,23 @@
 | accessory | 9 | 스카프·벨트·귀걸이·반지 등. 가방류 포함 이미지 1개 있음 |
 
 **실행 결과**: 로컬 RAM 부족(SigLIP+CLIP 모델 ~4GB 필요, 가용 ~65MB)으로 SIGKILL.
-서버에서 실행:
+서버에서 실행 (2026-12-15):
 ```
 python scripts/eval_tagging_flatlay.py --dir ~/Desktop/"Flat Lay"
 ```
-결과가 나오면 이 Report에 추가한다.
+
+**43/45 (95.6%)**
+
+| 카테고리 | 정답 | 전체 |
+|---------|------|------|
+| bag | 16 | 16 |
+| hat | 10 | 10 |
+| shoes | 10 | 10 |
+| accessory | 7 | 9 |
+
+오분류 2건 (모두 accessory → bag):
+- `Best Women's Shoulder Bags 2026 — Fashionable & Functional.jpeg` → shoulder_bag
+- `Timeless Neutral Accessories Flat Lay.jpeg` → crossbody_bag
 
 ## 주요 결정
 
@@ -64,5 +76,5 @@ python scripts/eval_tagging_flatlay.py --dir ~/Desktop/"Flat Lay"
 
 ## 후속 작업
 
-- 서버에서 `eval_tagging_flatlay.py` 실행 후 카테고리별 정확도를 이 Report에 보완
+- ~~서버에서 `eval_tagging_flatlay.py` 실행 후 카테고리별 정확도를 이 Report에 보완~~ (완료 2026-12-15)
 - accessory 폴더 가방 이미지 1개 (`Best Women's Shoulder Bags 2026...`) 는 bag 폴더로 이동 고려
