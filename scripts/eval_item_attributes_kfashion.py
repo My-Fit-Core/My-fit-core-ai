@@ -88,7 +88,7 @@ def item_truth(label: dict, category: str) -> dict:
     if category == "bottom" and label.get("카테고리") == "스커트":
         t["subcategory"] = {"미니": "mini_skirt", "롱": "long_skirt", "맥시": "long_skirt"}.get(label.get("기장"))
     if category == "dress" and label.get("카테고리") == "드레스":
-        t["subcategory"] = {"미니": "mini_dress", "니렝스": "mini_dress", "미디": "long_dress", "롱": "long_dress", "맥시": "long_dress"}.get(label.get("기장"))
+        t["subcategory"] = {"미니": "mini_dress", "니렝스": "mini_dress", "미디": "midi_dress", "롱": "long_dress", "맥시": "long_dress"}.get(label.get("기장"))
     return t
 
 

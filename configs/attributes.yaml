@@ -132,8 +132,10 @@ tagging:
       mini_skirt: ["a mini skirt that shows both knees", "a short skirt above the knee"]
       midi_skirt: ["a midi skirt that ends between the knee and the calf", "a mid-length skirt covering the knees"]
       long_skirt: ["a long maxi skirt that covers the calves", "an ankle-length skirt"]
+      # 원피스 기장도 스커트와 같은 기준(12/16 midi_dress 추가)
       mini_dress: ["a short dress above the knee", "a mini dress"]
-      long_dress: ["a long dress below the knee", "a maxi dress"]
+      midi_dress: ["a midi dress that ends between the knee and the calf", "a mid-length dress covering the knees"]
+      long_dress: ["a long maxi dress that covers the calves", "an ankle-length dress"]
       jacket: ["a casual jacket", "a short jacket with a zipper or buttons"]
       blazer: ["a tailored blazer with lapels", "a suit jacket"]
       coat: ["a long coat", "a wool overcoat or trench coat"]
