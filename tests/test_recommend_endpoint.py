@@ -185,3 +185,12 @@ def test_hat_old_and_new_format_both_accepted():
     assert [(i.category, i.subcategory) for i in items] == [("hat", "beanie"), ("hat", ""), ("hat", "")]
     res = client.post("/v1/recommend", json=_req([_TOP, _BOTTOM, {"item_id": "h3", "category": "hat"}]))
     assert res.status_code == 200 and "h3" in res.json()["sets"][0]["item_ids"]
+
+
+def test_daily_sets_carry_slots_and_scores(monkeypatch):
+    """하루 추천도 /v1/recommend와 같은 선택 필드를 준다. 백엔드가 설명 문구에 쓴다(12/16)."""
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    s = client.post("/v1/recommend/daily", json=_daily(_DAILY_WARDROBE, (1,))).json()["results"][0]["sets"][0]
+    assert set(s["slots"].values()) == set(s["item_ids"])
+    assert s["aesthetic_score"] is not None and s["weather_score"] is not None

@@ -209,6 +209,18 @@ def _to_scoring_weather(w) -> ScoringWeather:
     )
 
 
+def _set_output(o) -> OutfitSetOutput:
+    """추천 한 벌 → 응답. 하루 추천도 같은 선택 필드(슬롯·점수·따뜻함)를 준다. 백엔드가 설명 문구에 쓴다(12/16)"""
+    return OutfitSetOutput(
+        item_ids=list(o.items.values()),
+        score=o.score,
+        slots=o.items,
+        aesthetic_score=o.aesthetic_score,
+        weather_score=o.weather_score,
+        warmth=o.warmth,
+    )
+
+
 @app.post(
     f"/{API_VERSION}/recommend",
     response_model=RecommendResult,
@@ -229,17 +241,7 @@ def recommend(req: RecommendRequest) -> RecommendResult:
             detail="옷장에 추천 가능한 조합이 없습니다. 상의+하의 또는 원피스를 등록해 주세요.",
         )
     return RecommendResult(
-        sets=[
-            OutfitSetOutput(
-                item_ids=list(o.items.values()),
-                score=o.score,
-                slots=o.items,
-                aesthetic_score=o.aesthetic_score,
-                weather_score=o.weather_score,
-                warmth=o.warmth,
-            )
-            for o in result.outfits
-        ],
+        sets=[_set_output(o) for o in result.outfits],
         reasons=result.reasons,
         target_warmth=list(result.target_warmth) if result.target_warmth else None,
         missing_weather=[
@@ -334,7 +336,7 @@ def recommend_daily(req: DailyRecommendRequest) -> DailyRecommendResult:
             rs.append("fewer_than_requested")
         results.append(StyleSets(
             style_id=sid,
-            sets=[OutfitSetOutput(item_ids=list(o.items.values()), score=o.score) for o in outs],
+            sets=[_set_output(o) for o in outs],
             reasons=rs,
         ))
     tokens = usage.get("totalTokenCount")

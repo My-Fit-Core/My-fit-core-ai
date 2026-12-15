@@ -19,7 +19,9 @@ from recommend.scoring import Item, Outfit, Weather
 
 MODEL = "gemini-flash-lite-latest"
 URL = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
-TIMEOUT_S = 20.0
+# 백엔드가 홈 요청마다 부르고 10초를 기다린다(12/16). 꺼져 있다 켜지는 시간(약 5초)을 빼고 남는 만큼만 기다리고,
+# 넘으면 1차(규칙) 결과를 그대로 쓴다
+TIMEOUT_S = 4.0
 
 SUB_KO = {
     "tshirt": "티셔츠", "shirt": "셔츠", "blouse": "블라우스", "knit": "니트", "hoodie": "후드티",
