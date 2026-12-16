@@ -299,6 +299,14 @@ class CommentResult(BaseModel):
     comment: str = Field(description="한국어 스타일리스트 코멘트. API 키 없거나 오류 시 빈 문자열")
 
 
+# ── 임베딩 (재임베딩 마이그레이션용) ─────────────────────────────────────────────
+
+
+class EmbedResult(BaseModel):
+    embedding: list[float] = Field(description="SigLIP L2 정규화 임베딩 (768-dim)")
+    model_version: str = Field(description="임베딩 모델 버전 (marqo-fashion-siglip)")
+
+
 # ── 따라입기 유사도 (F-402) ───────────────────────────────────────────────────
 
 
