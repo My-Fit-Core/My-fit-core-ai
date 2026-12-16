@@ -316,3 +316,7 @@ class FollowItemMatch(BaseModel):
 class FollowOutfitResult(BaseModel):
     matches: list[FollowItemMatch]
     rate: float = Field(ge=0, le=100, description="전체 매칭률 %, 0 = FED-005 empty state 트리거")
+    model_mismatch: bool = Field(
+        default=False,
+        description="True = 같은 카테고리 옷이 있지만 임베딩 모델 차원 불일치(512-dim FashionCLIP vs 768-dim SigLIP)로 매칭 불가. 해당 옷장 아이템 재분석 필요",
+    )

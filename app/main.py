@@ -407,4 +407,5 @@ def follow_outfit(req: FollowOutfitRequest) -> FollowOutfitResult:
             for m in result.matches
         ],
         rate=result.rate,
+        model_mismatch=result.dim_mismatch_count > 0,
     )
