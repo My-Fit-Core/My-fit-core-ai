@@ -6,7 +6,7 @@
 categories:
   top: [tshirt, shirt, blouse, knit, hoodie, sweatshirt, sleeveless]
   bottom: [jeans, slacks, shorts, mini_skirt, midi_skirt, long_skirt]
-  dress: [mini_dress, long_dress]
+  dress: [mini_dress, midi_dress, long_dress]  # midi_dress는 12/16 추가(백엔드 #67과 맞춤)
   outerwear: [jacket, blazer, coat, cardigan, padding]
   shoes: [sneakers, flats, loafers, heels, boots, sandals]
   bag: [shoulder_bag, tote_bag, backpack, crossbody_bag]
