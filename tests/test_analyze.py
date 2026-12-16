@@ -13,7 +13,7 @@ import pytest
 from PIL import Image
 
 from app.callback import SIGNATURE_HEADER, TIMESTAMP_HEADER, _to_be_payload, send_result, sign, verify
-from app.pipeline.analyze import UploadError, cutout_path, run_analysis
+from app.pipeline.analyze import Region, UploadError, cutout_path, cutout_png, run_analysis
 from app.pipeline.tagging import TagResult
 from app.schemas import AnalyzeRequest, AnalyzeResult, UploadTarget
 
@@ -364,3 +364,19 @@ def test_detector_class_narrows_subcategories():
     fake = Fake([_det(0, "trousers", 0.95), _det(100, "short_sleeved_shirt", 0.6)])
     run_analysis(_req(2), fake.fetch, fake.upload, detect=fake.detect, tag=tag, colors=_colors)
     assert ("bottom", ["jeans", "slacks"]) in seen and ("top", None) in seen
+
+
+def test_cutout_png_is_cropped_to_mask_not_bbox():
+    """누끼 PNG는 검출 상자가 아니라 옷 픽셀을 모두 담는 가장 작은 사각형이다(#196). 빈 마스크는 실패."""
+    import io
+
+    from PIL import Image
+
+    img = Image.new("RGB", (W, H), "white")
+    mask = np.zeros((H, W), dtype=bool)
+    mask[30:60, 50:90] = True
+    png = Image.open(io.BytesIO(cutout_png(img, Region((10.0, 10.0, 150.0, 90.0), mask, "top"))))
+    assert png.size == (40, 30) and png.mode == "RGBA"
+    assert png.getchannel("A").getextrema() == (255, 255)
+    with pytest.raises(ValueError):
+        cutout_png(img, Region((10.0, 10.0, 150.0, 90.0), np.zeros((H, W), dtype=bool), "top"))
