@@ -1,4 +1,5 @@
 fastapi==0.143.0
+python-multipart
 uvicorn[standard]==0.54.0
 pydantic==2.14.0
 pyyaml==6.0.3
