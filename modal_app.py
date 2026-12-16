@@ -41,6 +41,7 @@ image = (
         "pillow==13.0.0",
         "httpx==0.28.1",
         "python-dotenv==1.2.4",
+        "python-multipart",  # /v1/embed의 UploadFile이 요구. 없으면 앱 import 자체가 실패한다
         "transformers",
         "opencv-python-headless",
         "ultralytics",
