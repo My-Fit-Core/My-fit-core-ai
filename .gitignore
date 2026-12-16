@@ -33,3 +33,7 @@ outputs/
 .DS_Store
 Thumbs.db
 .idea/
+
+# 보고서 Word 파일 (로컬에서 만든 원고, 레포에 올리지 않음)
+docs/**/*.docx
+docs/**/~$*.docx
