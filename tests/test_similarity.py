@@ -54,6 +54,21 @@ def test_different_embedding_dims_not_compared():
     res = match_outfit([("p1", "top", [1.0] * 4)], [("w1", "top", [1.0] * 3)], {"p1": "check"}, {"w1": "check"})
     assert res.matches[0].wardrobe_item_id is None
     assert res.matches[0].similarity == 0.0
+    assert res.dim_mismatch_count == 1  # 카테고리는 같지만 FashionCLIP(512) vs SigLIP(768) 차원 불일치
+
+
+def test_dim_mismatch_vs_no_category():
+    """차원 불일치(dim_mismatch_count↑)와 카테고리 없음(dim_mismatch_count 0)을 구분한다."""
+    from recommend.similarity import match_outfit
+
+    # bottom 옷이 옷장에 아예 없는 경우
+    res_no_cat = match_outfit([("p1", "bottom", [1.0] * 8)], [("w1", "top", [1.0] * 8)])
+    assert res_no_cat.dim_mismatch_count == 0
+
+    # bottom 옷이 있지만 차원이 다른 경우 (SigLIP vs FashionCLIP)
+    res_mismatch = match_outfit([("p1", "bottom", [1.0] * 768)], [("w1", "bottom", [1.0] * 512)])
+    assert res_mismatch.dim_mismatch_count == 1
+    assert res_mismatch.matches[0].wardrobe_item_id is None
 
 
 def test_pattern_bonus_over_one_still_picks_closer():

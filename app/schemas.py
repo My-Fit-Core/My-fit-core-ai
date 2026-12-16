@@ -299,6 +299,14 @@ class CommentResult(BaseModel):
     comment: str = Field(description="한국어 스타일리스트 코멘트. API 키 없거나 오류 시 빈 문자열")
 
 
+# ── 임베딩 (재임베딩 마이그레이션용) ─────────────────────────────────────────────
+
+
+class EmbedResult(BaseModel):
+    embedding: list[float] = Field(description="SigLIP L2 정규화 임베딩 (768-dim)")
+    model_version: str = Field(description="임베딩 모델 버전 (marqo-fashion-siglip)")
+
+
 # ── 따라입기 유사도 (F-402) ───────────────────────────────────────────────────
 
 
@@ -316,3 +324,7 @@ class FollowItemMatch(BaseModel):
 class FollowOutfitResult(BaseModel):
     matches: list[FollowItemMatch]
     rate: float = Field(ge=0, le=100, description="전체 매칭률 %, 0 = FED-005 empty state 트리거")
+    model_mismatch: bool = Field(
+        default=False,
+        description="True = 같은 카테고리 옷이 있지만 임베딩 모델 차원 불일치(512-dim FashionCLIP vs 768-dim SigLIP)로 매칭 불가. 해당 옷장 아이템 재분석 필요",
+    )
