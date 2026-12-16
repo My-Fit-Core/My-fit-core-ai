@@ -86,13 +86,19 @@ class JobError(Exception):
 
 
 def cutout_png(image: Image.Image, region: Region) -> bytes:
-    """마스크 밖을 투명하게 하고 bbox로 자른 RGBA PNG."""
+    """마스크 밖을 투명하게 하고, 옷 픽셀을 모두 담는 가장 작은 사각형으로 자른 RGBA PNG.
+
+    검출 상자(bbox)로 자르면 바깥에 투명 여백이 남아 옷장·콜라주 카드에서 옷이 작아 보인다(#196, 프론트 #68).
+    콜백의 bbox(원본 사진 기준)·태깅 입력은 그대로다. 마스크가 비면 이 옷만 실패로 처리한다.
+    """
     rgba = image.convert("RGBA")
     alpha = Image.fromarray((region.mask.astype(np.uint8) * 255), mode="L")
     rgba.putalpha(alpha)
-    x1, y1, x2, y2 = (round(v) for v in region.bbox)
+    box = alpha.getbbox()
+    if box is None:
+        raise ValueError("마스크가 비어 있어 누끼를 만들 수 없습니다")
     buf = io.BytesIO()
-    rgba.crop((x1, y1, x2, y2)).save(buf, format="PNG")
+    rgba.crop(box).save(buf, format="PNG")
     return buf.getvalue()
 
 
