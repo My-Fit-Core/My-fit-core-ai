@@ -35,6 +35,7 @@ class MatchedItem:
 class MatchResult:
     matches: list[MatchedItem]
     rate: float  # 0–100, 0 = FED-005 empty state 트리거
+    dim_mismatch_count: int = 0  # 같은 카테고리 옷이 있지만 임베딩 차원 불일치로 후보에서 제외된 슬롯 수
 
 
 def _cosine(a: list[float], b: list[float]) -> float:
@@ -74,9 +75,13 @@ def match_outfit(
         return PATTERN_BONUS if p and w and p == w else 0.0
 
     matches: list[MatchedItem] = []
+    dim_mismatch_count = 0
     for post_id, cat, post_emb in post_items:
-        candidates = [(wid, emb) for wid, emb in by_cat.get(cat, []) if len(emb) == len(post_emb)]
+        in_cat = by_cat.get(cat, [])
+        candidates = [(wid, emb) for wid, emb in in_cat if len(emb) == len(post_emb)]
         if not candidates:
+            if in_cat:  # 카테고리 옷은 있지만 임베딩 모델이 달라 비교 불가 (512-dim FashionCLIP vs 768-dim SigLIP)
+                dim_mismatch_count += 1
             matches.append(MatchedItem(post_id, None, 0.0))
             continue
         # 무늬가 같으면 가산점: 고를 때도, 보여 주는 similarity·매칭률에도 더한다(사용자 12/06)
@@ -91,7 +96,7 @@ def match_outfit(
         return MatchResult([], 0.0)
 
     rate = sum(_to_rate(m.similarity) for m in matches) / len(matches)
-    return MatchResult(matches, round(rate, 1))
+    return MatchResult(matches, round(rate, 1), dim_mismatch_count)
 
 
 if __name__ == "__main__":

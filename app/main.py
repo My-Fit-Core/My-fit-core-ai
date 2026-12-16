@@ -15,7 +15,7 @@ from pathlib import Path
 
 import httpx
 import yaml
-from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, UploadFile
 
 # ML 패키지(cv2, torch 등)가 없는 환경(기본 requirements.txt)에서도 서버가 뜨도록 lazy import
 try:
@@ -32,6 +32,7 @@ from app.schemas import (
     AnalyzeRequest,
     CommentRequest,
     CommentResult,
+    EmbedResult,
     FollowItemMatch,
     FollowOutfitRequest,
     FollowOutfitResult,
@@ -387,6 +388,21 @@ async def recommend_comment(req: CommentRequest) -> CommentResult:
 
 
 @app.post(
+    f"/{API_VERSION}/embed",
+    response_model=EmbedResult,
+    dependencies=[Depends(require_secret)],
+)
+async def embed_image(file: UploadFile) -> EmbedResult:
+    """cutout 이미지를 받아 SigLIP 임베딩만 반환한다. 재임베딩 마이그레이션용."""
+    from io import BytesIO
+    from PIL import Image
+    from app.pipeline.siglip import VERSION, encode_image
+    image = Image.open(BytesIO(await file.read())).convert("RGB")
+    emb = encode_image(image).reshape(-1).tolist()
+    return EmbedResult(embedding=emb, model_version=VERSION)
+
+
+@app.post(
     f"/{API_VERSION}/follow",
     response_model=FollowOutfitResult,
     dependencies=[Depends(require_secret)],
@@ -409,4 +425,5 @@ def follow_outfit(req: FollowOutfitRequest) -> FollowOutfitResult:
             for m in result.matches
         ],
         rate=result.rate,
+        model_mismatch=result.dim_mismatch_count > 0,
     )
