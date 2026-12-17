@@ -137,17 +137,16 @@ def find_regions(image: Image.Image, req: AnalyzeRequest, detect, detect_accesso
         cls = DETECTOR_CLASSES.get(d.df2_class, {})
         regions.append(Region(d.bbox, d.mask, cls.get("category"), cls.get("sleeve"), cls.get("subcategories")))
 
-    # 악세서리·가방·신발: DeepFashion2에 없으므로 yolos-fashionpedia + rembg로 검출
-    if req.category in {"accessory", "bag", "shoes", "hat"}:
-        if detect_accessory is None:
-            from app.pipeline.detection import FASHIONPEDIA_TO_CATEGORY, detect_accessory as _da
-            detect_accessory = _da
-            _cat_map = FASHIONPEDIA_TO_CATEGORY
-        else:
-            _cat_map = {}  # 주입된 detect_accessory는 카테고리를 직접 담아 돌려준다고 가정
-        for d in detect_accessory(image):
-            cat = _cat_map.get(getattr(d, "df2_class", ""), "accessory")
-            regions.append(Region(d.bbox, d.mask, cat))
+    # 악세서리·가방·신발·모자: DeepFashion2에 없으므로 yolos-fashionpedia + rembg로 항상 검출
+    if detect_accessory is None:
+        from app.pipeline.detection import FASHIONPEDIA_TO_CATEGORY, detect_accessory as _da
+        detect_accessory = _da
+        _cat_map = FASHIONPEDIA_TO_CATEGORY
+    else:
+        _cat_map = {}  # 주입된 detect_accessory는 카테고리를 직접 담아 돌려준다고 가정
+    for d in detect_accessory(image):
+        cat = _cat_map.get(getattr(d, "df2_class", ""), "accessory")
+        regions.append(Region(d.bbox, d.mask, cat))
 
     regions = drop_duplicates(regions)
 
