@@ -37,6 +37,8 @@ DETECTOR_CLASSES: dict[str, dict] = yaml.safe_load(
     (ROOT / "configs/categories.yaml").read_text(encoding="utf-8")
 )["detector_classes"]
 DETECTOR_VERSION = "deepfashion2-yolov8s-seg+yolos-fashionpedia"
+# 겹침 검사 대상: YOLO(DeepFashion2)가 검출하는 의류 대분류만. 악세서리는 의류 위에 있는 게 자연스럽다.
+_CLOTHING_CATS = frozenset(c for v in DETECTOR_CLASSES.values() if (c := v.get("category")))
 TAGGER_VERSION = "fashion-clip-vitb32"  # app.pipeline.tagging.MODEL_VERSION과 같아야 한다(테스트가 확인)
 
 # 같은 옷을 두 번 검출한 것으로 보는 기준: 마스크가 작은 쪽의 이 비율 이상 겹치면(같은 대분류) 하나만 남긴다 [숫자]
@@ -165,7 +167,9 @@ def find_regions(image: Image.Image, req: AnalyzeRequest, detect, detect_accesso
         raise JobError(ErrorCode.NO_GARMENT_DETECTED, "옷을 찾지 못했습니다")
     # 입은 사진은 상의가 하의를 덮는 것이 자연스러워서 겹침을 검사하지 않는다(결정: 사용자 12/02)
     if not worn:
-        overlaps = find_overlaps(regions, image.size)
+        # 악세서리는 의류 위에 있는 게 자연스러우므로 의류끼리만 겹침을 검사한다
+        clothing = [r for r in regions if r.category in _CLOTHING_CATS]
+        overlaps = find_overlaps(clothing, image.size)
         if overlaps:
             raise JobError(ErrorCode.GARMENTS_OVERLAP, OVERLAP_MESSAGE, overlaps)
     return regions[: len(req.items)]
