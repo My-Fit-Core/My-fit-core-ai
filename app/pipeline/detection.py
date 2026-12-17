@@ -103,7 +103,7 @@ def detect(image: Image.Image, max_items: int = 6) -> list[Detection]:
 
 # ── 악세서리 검출 (yolos-fashionpedia + rembg) ────────────────────
 _FASHIONPEDIA_MODEL = "valentinafeve/yolos-fashionpedia"
-_ACCESSORY_CONF = 0.5
+_ACCESSORY_CONF = 0.3
 
 # 서비스 category로 매핑. 여기 없는 fashionpedia 레이블은 "accessory"로 간다.
 FASHIONPEDIA_TO_CATEGORY: dict[str, str] = {
