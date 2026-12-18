@@ -122,7 +122,7 @@ def download_weights():
     volumes={VOL_PATH: volume},
     secrets=secrets,
     timeout=300,
-    min_containers=0,
+    min_containers=1,
 )
 @modal.concurrent(max_inputs=5)
 @modal.asgi_app()
